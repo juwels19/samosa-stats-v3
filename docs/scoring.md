@@ -155,7 +155,7 @@ The script is an ES module with `export default async function score(ctx)`. It r
 | `explanation` | 1 to 3 plain sentences for the admin about what the script found |
 | `teams` | Optional detail for each team: `value` and `note`. Max 100 |
 
-`ctx` is read-only. It has the event, its teams, every submission (name, teams, chosen categories), every category with its picks and current winners, the event values of [Global categories](#global-categories) and the TBA awards. `ctx.api.tba`, `ctx.api.statbotics` and `ctx.api.frcEvents` read those APIs. The full shape is `SCRIPT_CONTEXT_TYPE` in `convex/lib/scoring/script/contract.ts`, and the page shows it under "What the script gets and returns".
+`ctx` is read-only. It has the event, its teams, every submission (name, teams, chosen categories, if it is random), every category with its picks and current winners, the event values of [Global categories](#global-categories) and the TBA awards. `ctx.api.tba`, `ctx.api.statbotics` and `ctx.api.frcEvents` read those APIs. The full shape is `SCRIPT_CONTEXT_TYPE` in `convex/lib/scoring/script/contract.ts`, and the page shows it under "What the script gets and returns".
 
 Rules the sandbox applies:
 
@@ -221,6 +221,7 @@ A formula uses the same operations and rounding functions as a config formula (s
 | `minCategoryValue` | The lowest `baseValue(c)` of the chosen categories |
 | `topTeamValue` | The highest `picks(t)` |
 | `submissions` | The number of submissions |
+| `randomSubmissions` | The number of random submissions |
 | `categoryValue(n)` | The `baseValue(c)` of the nth most picked chosen category. `categoryValue(1)` is `maxCategoryValue` |
 | `teamPicks(n)` | The `picks(t)` of the nth most picked team. Only teams with picks count |
 

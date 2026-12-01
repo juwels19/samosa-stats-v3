@@ -33,6 +33,8 @@ export type ScriptContextData = {
     teams: number[];
     /** The ids of the chosen (not global) categories the player picked. */
     categories: string[];
+    /** True when the submission is a random pick. */
+    isRandom: boolean;
   }[];
   /** Every category at the event, with its picks and current winners. */
   categories: {
@@ -55,6 +57,8 @@ export type ScriptContextData = {
     /** The most picks of one team. */
     topTeamValue: number;
     submissions: number;
+    /** The number of random submissions. */
+    randomSubmissions: number;
     /** baseValue of each chosen category, highest first. */
     categoryValues: number[];
     /** Each picked team with its number of picks, most picked first. */
@@ -69,7 +73,7 @@ export const SCRIPT_CONTEXT_TYPE = `type Ctx = {
   event: { key: string /* TBA key, e.g. "2026onosh" */; year: number; code: string /* e.g. "onosh" */; name: string };
   category: { id: string; text: string; isGlobal: boolean }; // the category this script scores
   teams: { number: number; name: string }[]; // teams at the event
-  submissions: { name: string; teams: number[]; categories: string[] /* chosen category ids */ }[];
+  submissions: { name: string; teams: number[]; categories: string[] /* chosen category ids */; isRandom: boolean /* random pick */ }[];
   categories: {
     id: string; text: string; isGlobal: boolean;
     picks: number | null;     // chosen categories only
@@ -80,6 +84,7 @@ export const SCRIPT_CONTEXT_TYPE = `type Ctx = {
     maxCategoryValue: number; minCategoryValue: number; // highest and lowest baseValue of chosen categories
     topTeamValue: number;      // most picks of one team
     submissions: number;
+    randomSubmissions: number; // submissions that are random picks
     categoryValues: number[];  // baseValue of each chosen category, highest first
     teamPicks: { team: number; picks: number }[]; // most picked first
   };

@@ -213,6 +213,7 @@ export const getEventScoring = query({
     const submissions = await Promise.all(
       picks.map(async (pick) => ({
         categoryIds: pick.categories.filter((id) => categoryIds.has(id)),
+        isRandom: pick.isRandom,
         teams: (
           await ctx.db
             .query("pickTeams")

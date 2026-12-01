@@ -11,6 +11,7 @@ export const GLOBAL_VALUE_VARIABLES = {
   minCategoryValue: "The lowest base value (picks + 1) of the chosen categories.",
   topTeamValue: "The highest number of picks for one team.",
   submissions: "The number of submissions at the event.",
+  randomSubmissions: "The number of random submissions at the event.",
 } as const;
 
 /** Functions that take a position n (1 is the highest). */
@@ -76,7 +77,11 @@ export function getGlobalValueInputs<CategoryId extends string>({
 }: {
   /** The event's chosen (not global) categories. */
   chosenCategoryIds: readonly CategoryId[];
-  submissions: readonly { categoryIds: readonly CategoryId[]; teams: readonly (string | number)[] }[];
+  submissions: readonly {
+    categoryIds: readonly CategoryId[];
+    teams: readonly (string | number)[];
+    isRandom: boolean;
+  }[];
 }): GlobalValueInputs {
   const categoryPicks = new Map<CategoryId, number>(chosenCategoryIds.map((id) => [id, 0]));
   const teamPickCounts = new Map<string | number, number>();
@@ -96,6 +101,7 @@ export function getGlobalValueInputs<CategoryId extends string>({
     minCategoryValue: categoryValues.at(-1) ?? 0,
     topTeamValue: teamPicks[0] ?? 0,
     submissions: submissions.length,
+    randomSubmissions: submissions.filter((submission) => submission.isRandom).length,
     categoryValues,
     teamPicks,
   };

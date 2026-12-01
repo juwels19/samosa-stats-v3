@@ -8,8 +8,8 @@ describe("getGlobalValueInputs", () => {
     const inputs = getGlobalValueInputs({
       chosenCategoryIds: ["a", "b", "c"],
       submissions: [
-        { categoryIds: ["g", "a", "b"], teams: [1, 2] },
-        { categoryIds: ["g", "a"], teams: [1, 3] },
+        { categoryIds: ["g", "a", "b"], teams: [1, 2], isRandom: true },
+        { categoryIds: ["g", "a"], teams: [1, 3], isRandom: false },
       ],
     });
     expect(inputs).toEqual({
@@ -17,6 +17,7 @@ describe("getGlobalValueInputs", () => {
       minCategoryValue: 1,
       topTeamValue: 2,
       submissions: 2,
+      randomSubmissions: 1,
       categoryValues: [3, 2, 1],
       teamPicks: [2, 1, 1],
     });
@@ -28,6 +29,7 @@ describe("getGlobalValueInputs", () => {
       minCategoryValue: 0,
       topTeamValue: 0,
       submissions: 0,
+      randomSubmissions: 0,
       categoryValues: [],
       teamPicks: [],
     });
@@ -40,6 +42,7 @@ describe("evaluateGlobalValue", () => {
     minCategoryValue: 1,
     topTeamValue: 3,
     submissions: 7,
+    randomSubmissions: 2,
     categoryValues: [5, 4, 4, 1],
     teamPicks: [3, 3, 2, 1, 1, 1],
   };
@@ -56,6 +59,10 @@ describe("evaluateGlobalValue", () => {
 
   it("gives null when a position is past the end of its list", () => {
     expect(evaluateGlobalValue("teamPicks(7)", inputs)).toBeNull();
+  });
+
+  it("reads the number of random submissions", () => {
+    expect(evaluateGlobalValue("submissions - randomSubmissions", inputs)).toBe(5);
   });
 
   it("rounds down", () => {

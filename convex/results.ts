@@ -150,6 +150,7 @@ async function calculateDraftResults(ctx: QueryCtx, event: Doc<"events">) {
       submissions: submissions.map(({ pick, teams }) => ({
         categoryIds: chosenCategories(pick),
         teams,
+        isRandom: pick.isRandom,
       })),
     }),
     getScriptPoints(pointsRows),

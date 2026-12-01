@@ -47,6 +47,7 @@ export async function loadScriptContext(
           .toSorted((a, b) => a - b),
         // A pick can hold a category the event no longer offers, and stores the global ones too.
         categories: pick.categories.filter((id) => chosenIdSet.has(id)),
+        isRandom: pick.isRandom,
       };
     }),
   );
@@ -57,7 +58,11 @@ export async function loadScriptContext(
   });
   const inputs = getGlobalValueInputs({
     chosenCategoryIds: chosenIds,
-    submissions: submissions.map((row) => ({ categoryIds: row.categories, teams: row.teams })),
+    submissions: submissions.map((row) => ({
+      categoryIds: row.categories,
+      teams: row.teams,
+      isRandom: row.isRandom,
+    })),
   });
 
   const winnersByCategory = new Map<Id<"categories">, number[]>();
@@ -106,6 +111,7 @@ export async function loadScriptContext(
       minCategoryValue: inputs.minCategoryValue,
       topTeamValue: inputs.topTeamValue,
       submissions: inputs.submissions,
+      randomSubmissions: inputs.randomSubmissions,
       categoryValues: inputs.categoryValues,
       teamPicks: [...teamPickCounts]
         .map(([team, count]) => ({ team, picks: count }))
