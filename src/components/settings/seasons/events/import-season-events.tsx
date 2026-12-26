@@ -6,6 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useMutation } from "convex/react";
 import { CalendarPlusIcon, TriangleAlertIcon } from "lucide-react";
 import { useState } from "react";
+import { DIALOG_FOOTER_CLASS } from "@/components/common/dialog-footer";
 import { formatDateRange } from "@/components/events/utils";
 import { editEventPickSettingsSchema } from "@/components/events/constants";
 import { getEventsForYear, getTeamsForYearAndCode, type FrcSeasonEvent } from "@/lib/fetch/frc-events";
@@ -378,11 +379,10 @@ export default function ImportSeasonEvents({
                   {blockedReason}
                 </p>
               ) : null}
-              <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:justify-end">
+              <div className={cn("w-full", DIALOG_FOOTER_CLASS)}>
                 <Button
                   variant="secondary"
                   size="lg"
-                  className="w-full sm:w-auto"
                   isDisabled={importing}
                   onPress={() => handleOpenChange(false)}
                 >
@@ -390,7 +390,6 @@ export default function ImportSeasonEvents({
                 </Button>
                 <Button
                   size="lg"
-                  className="w-full sm:w-auto"
                   isDisabled={!canImport}
                   isPending={importing}
                   onPress={() => void handleImport()}

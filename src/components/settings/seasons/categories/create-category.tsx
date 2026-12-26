@@ -20,6 +20,7 @@ import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import * as z from "zod";
 
+import { DIALOG_FOOTER_CLASS } from "@/components/common/dialog-footer";
 import { api } from "../../../../../convex/_generated/api";
 import { createCategoryFormSchema } from "./constants";
 
@@ -172,8 +173,9 @@ export default function CreateCategory({
                 />
               </form>
             </Modal.Body>
-            <Modal.Footer className="grid grid-cols-2 gap-2 sm:flex">
+            <Modal.Footer className={DIALOG_FOOTER_CLASS}>
               <Button
+                size="lg"
                 variant="secondary"
                 isDisabled={isSubmitting}
                 onPress={() => handleOpenChange(false)}
@@ -181,6 +183,7 @@ export default function CreateCategory({
                 Cancel
               </Button>
               <Button
+                size="lg"
                 type="submit"
                 form="create-category"
                 isPending={isSubmitting}

@@ -3,6 +3,7 @@
 import { Button, Modal, Spinner } from "@heroui/react";
 import { CircleCheckIcon, ShuffleIcon } from "lucide-react";
 
+import { DIALOG_FOOTER_CLASS } from "@/components/common/dialog-footer";
 import type { PickSubmissionCategory, PickSubmissionTeam } from "./pick-submission-types";
 import PicksSummaryContent from "./picks-summary-content";
 
@@ -77,9 +78,9 @@ export default function RandomPickDialog({
               />
             </Modal.Body>
           ) : null}
-          <Modal.Footer className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <Modal.Footer className={DIALOG_FOOTER_CLASS}>
             {isSaved ? (
-              <Button size="lg" className="w-full sm:w-auto" onPress={onClose}>
+              <Button size="lg" onPress={onClose}>
                 Done
               </Button>
             ) : (
@@ -87,7 +88,6 @@ export default function RandomPickDialog({
                 <Button
                   variant="secondary"
                   size="lg"
-                  className="w-full sm:w-auto"
                   isDisabled={isSubmitting}
                   onPress={onClose}
                 >
@@ -95,7 +95,6 @@ export default function RandomPickDialog({
                 </Button>
                 <Button
                   size="lg"
-                  className="w-full sm:w-auto"
                   isPending={isSubmitting}
                   onPress={onConfirm}
                 >

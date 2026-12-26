@@ -6,6 +6,7 @@ import { format } from "date-fns";
 import { LockIcon, LockOpenIcon } from "lucide-react";
 import { useState } from "react";
 
+import { DIALOG_FOOTER_CLASS } from "@/components/common/dialog-footer";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import EventScoresTable from "./event-scores-table";
@@ -153,11 +154,11 @@ export default function EventResults({
                   : `This saves the scores of all ${results.scores.length} submissions and locks the winners. A later change to the deduction award does not change them.`}
               </p>
             </AlertDialog.Body>
-            <AlertDialog.Footer className="grid grid-cols-2 gap-2 sm:flex">
-              <Button slot="close" variant="tertiary">
+            <AlertDialog.Footer className={DIALOG_FOOTER_CLASS}>
+              <Button size="lg" slot="close" variant="tertiary">
                 Cancel
               </Button>
-              <Button onPress={() => void run()}>
+              <Button size="lg" onPress={() => void run()}>
                 {confirm === "reopen" ? "Reopen" : "Finalize"}
               </Button>
             </AlertDialog.Footer>

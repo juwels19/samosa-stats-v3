@@ -4,6 +4,7 @@ import { Button, Description, Label, Modal, Spinner, TextArea, TextField, toast 
 import { useMutation } from "convex/react";
 import { CheckCircle2Icon, DownloadIcon, FileUpIcon, Globe2Icon, TriangleAlertIcon } from "lucide-react";
 import { useRef, useState, type DragEvent } from "react";
+import { DIALOG_FOOTER_CLASS } from "@/components/common/dialog-footer";
 import { cn } from "@/lib/utils";
 import { api } from "../../../../../convex/_generated/api";
 import {
@@ -242,11 +243,10 @@ export default function ImportCategories({
               ) : null}
             </Modal.Body>
 
-            <Modal.Footer className="grid grid-cols-2 gap-2 sm:flex">
+            <Modal.Footer className={DIALOG_FOOTER_CLASS}>
               <Button
                 variant="secondary"
                 size="lg"
-                className="w-full sm:w-auto"
                 isDisabled={isImporting}
                 onPress={() => handleOpenChange(false)}
               >
@@ -254,7 +254,6 @@ export default function ImportCategories({
               </Button>
               <Button
                 size="lg"
-                className="w-full sm:w-auto"
                 isDisabled={validRows.length === 0}
                 isPending={isImporting}
                 onPress={() => void handleImport()}

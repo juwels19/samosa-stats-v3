@@ -5,6 +5,7 @@ import { useMutation } from "convex/react";
 import { PencilIcon } from "lucide-react";
 import { useState } from "react";
 
+import { DIALOG_FOOTER_CLASS } from "@/components/common/dialog-footer";
 import { api } from "../../../../../convex/_generated/api";
 import type { Id } from "../../../../../convex/_generated/dataModel";
 
@@ -80,11 +81,12 @@ export default function EditCategoryDescription({
                 )}
               </TextField>
             </Modal.Body>
-            <Modal.Footer className="grid grid-cols-2 gap-2 sm:flex">
-              <Button variant="secondary" isDisabled={isSaving} onPress={() => handleOpenChange(false)}>
+            <Modal.Footer className={DIALOG_FOOTER_CLASS}>
+              <Button size="lg" variant="secondary" isDisabled={isSaving} onPress={() => handleOpenChange(false)}>
                 Cancel
               </Button>
               <Button
+                size="lg"
                 isDisabled={tooLong || value.trim() === scoringDescription.trim()}
                 isPending={isSaving}
                 onPress={() => void save()}

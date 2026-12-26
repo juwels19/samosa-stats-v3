@@ -3,6 +3,7 @@
 import { AlertDialog, Button, Skeleton, toast } from "@heroui/react";
 import { useMutation, useQuery } from "convex/react";
 import { useState } from "react";
+import { DIALOG_FOOTER_CLASS } from "@/components/common/dialog-footer";
 import { useCurrentUser } from "@/hooks/use-current-user";
 import { api } from "../../../../../convex/_generated/api";
 import type { Id } from "../../../../../convex/_generated/dataModel";
@@ -172,11 +173,12 @@ export default function SeasonsList() {
                 {confirmSeason?.gameName}. You can switch back at any time.
               </p>
             </AlertDialog.Body>
-            <AlertDialog.Footer className="grid grid-cols-2 gap-2 sm:flex">
-              <Button slot="close" variant="tertiary">
+            <AlertDialog.Footer className={DIALOG_FOOTER_CLASS}>
+              <Button size="lg" slot="close" variant="tertiary">
                 Cancel
               </Button>
               <Button
+                size="lg"
                 slot="close"
                 onPress={() =>
                   confirmSeason && void handleSetActive(confirmSeason._id)

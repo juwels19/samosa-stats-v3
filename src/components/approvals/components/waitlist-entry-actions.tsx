@@ -3,6 +3,7 @@
 import { AlertDialog, Button, Dropdown, Label, Spinner, toast } from "@heroui/react";
 import { EllipsisIcon, MailPlusIcon, UserXIcon } from "lucide-react";
 import { useState, useTransition } from "react";
+import { DIALOG_FOOTER_CLASS } from "@/components/common/dialog-footer";
 import type { WaitlistEntryAction } from "@/components/approvals/types";
 import type { SerializedWaitlistEntry } from "@/lib/clerk/types";
 
@@ -140,7 +141,7 @@ export default function WaitlistEntryActions({
                 will be removed from the waitlist and cannot sign in.
               </p>
             </AlertDialog.Body>
-            <AlertDialog.Footer className="grid grid-cols-2 gap-2 sm:flex">
+            <AlertDialog.Footer className={DIALOG_FOOTER_CLASS}>
               <Button
                 variant="secondary"
                 size="lg"

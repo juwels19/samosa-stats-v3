@@ -7,6 +7,7 @@ import { PauseIcon, PlayIcon, RotateCcwIcon, Trash2Icon } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 
+import { DIALOG_FOOTER_CLASS } from "@/components/common/dialog-footer";
 import EventStatusDot from "@/components/settings/seasons/events/event-status-dot";
 import { getEventScoresRoute, getPicksRoute } from "@/lib/routes";
 import { cn } from "@/lib/utils";
@@ -168,11 +169,12 @@ export default function MockEventCard({
                 steps. The Discord log stays.
               </p>
             </AlertDialog.Body>
-            <AlertDialog.Footer className="grid grid-cols-2 gap-2 sm:flex">
-              <Button slot="close" variant="tertiary">
+            <AlertDialog.Footer className={DIALOG_FOOTER_CLASS}>
+              <Button size="lg" slot="close" variant="tertiary">
                 Cancel
               </Button>
               <Button
+                size="lg"
                 slot="close"
                 variant="danger"
                 onPress={() =>

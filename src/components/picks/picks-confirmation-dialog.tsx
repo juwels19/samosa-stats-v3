@@ -1,6 +1,7 @@
 "use client";
 
 import { Button, Modal, Spinner } from "@heroui/react";
+import { DIALOG_FOOTER_CLASS } from "@/components/common/dialog-footer";
 import type {
   PickSubmissionCategory,
   PickSubmissionTeam,
@@ -48,11 +49,10 @@ export default function PicksConfirmationDialog({
               displayName={displayName}
             />
           </Modal.Body>
-          <Modal.Footer className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <Modal.Footer className={DIALOG_FOOTER_CLASS}>
             <Button
               variant="secondary"
               size="lg"
-              className="w-full sm:w-auto"
               isDisabled={isSubmitting}
               onPress={() => onOpenChange(false)}
             >
@@ -60,7 +60,6 @@ export default function PicksConfirmationDialog({
             </Button>
             <Button
               size="lg"
-              className="w-full sm:w-auto"
               isPending={isSubmitting}
               onPress={() => void onConfirm()}
             >

@@ -15,6 +15,7 @@ import {
 import { useMutation, useQuery } from "convex/react";
 import { useState } from "react";
 
+import { DIALOG_FOOTER_CLASS } from "@/components/common/dialog-footer";
 import SettingsPageHeader from "@/components/settings/common/settings-page-header";
 import { useCurrentUser } from "@/hooks/use-current-user";
 import { api } from "../../../../convex/_generated/api";
@@ -217,11 +218,12 @@ export default function UsersSettings() {
                 Admins can change settings, scores and every user&apos;s role, including yours.
               </p>
             </AlertDialog.Body>
-            <AlertDialog.Footer className="grid grid-cols-2 gap-2 sm:flex">
-              <Button slot="close" variant="tertiary">
+            <AlertDialog.Footer className={DIALOG_FOOTER_CLASS}>
+              <Button size="lg" slot="close" variant="tertiary">
                 Cancel
               </Button>
               <Button
+                size="lg"
                 slot="close"
                 onPress={() => {
                   if (confirmAdmin) void setRole(confirmAdmin, "admin");

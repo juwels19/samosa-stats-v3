@@ -116,7 +116,7 @@ export default function MultiStepModal({
               </section>
             )}
           </Modal.Body>
-          <Modal.Footer className="grid shrink-0 grid-cols-2 gap-2 border-t border-separator px-5 pt-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] sm:flex sm:justify-end sm:px-6 sm:pb-6">
+          <Modal.Footer className="grid shrink-0 grid-cols-2 gap-2 *:w-full border-t border-separator px-5 pt-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] sm:flex sm:justify-end sm:*:w-auto sm:px-6 sm:pb-6">
             {footer}
           </Modal.Footer>
         </Modal.Dialog>
