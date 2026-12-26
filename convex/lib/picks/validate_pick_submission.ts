@@ -1,6 +1,7 @@
 import type { Doc, Id } from "../../_generated/dataModel";
 import { MAX_PICK_DISPLAY_NAME_LENGTH } from "./constants";
 
+/** Checks the picks. `assertCanSubmitPick` checks if the player can submit now. */
 export function validatePickSubmission({
   event,
   eventTeamIds,
@@ -9,11 +10,10 @@ export function validatePickSubmission({
   teamIds,
   categoryIds,
   displayName,
-  isRandom,
 }: {
   event: Pick<
     Doc<"events">,
-    "numberOfTeamPicks" | "numberOfCategoryPicks" | "status"
+    "numberOfTeamPicks" | "numberOfCategoryPicks"
   >;
   eventTeamIds: Id<"teams">[];
   selectableCategoryIds: Id<"categories">[];
@@ -21,9 +21,7 @@ export function validatePickSubmission({
   teamIds: Id<"teams">[];
   categoryIds: Id<"categories">[];
   displayName?: string;
-  isRandom: boolean;
 }) {
-  validateSubmissionStatus(event.status, isRandom);
   validateExactCount({
     label: "team",
     selectedCount: teamIds.length,
@@ -54,25 +52,6 @@ export function validatePickSubmission({
   ) {
     throw new Error("Display name must be 250 characters or fewer.");
   }
-}
-
-function validateSubmissionStatus(
-  status: Doc<"events">["status"],
-  isRandom: boolean,
-) {
-  if (status === "SUBMISSIONS_OPEN") {
-    return;
-  }
-
-  if (status === "SUBMISSIONS_CLOSED" && isRandom) {
-    return;
-  }
-
-  if (status === "SUBMISSIONS_CLOSED") {
-    throw new Error("Only random picks can be submitted after submissions close.");
-  }
-
-  throw new Error("Pick submissions are not open for this event.");
 }
 
 function validateExactCount({

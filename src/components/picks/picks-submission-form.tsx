@@ -5,10 +5,8 @@ import { Alert, toast } from "@heroui/react";
 import { useMutation } from "convex/react";
 
 import { api } from "../../../convex/_generated/api";
-import type { Id } from "../../../convex/_generated/dataModel";
 import EventStatusChip from "../events/event-status-chip";
 import { formatEventDate } from "../events/utils";
-import { arePicksFieldsDisabled } from "./are-picks-fields-disabled";
 import CategorySelection from "./category-selection";
 import DisplayNameField from "./display-name-field";
 import { getPicksSubmitState } from "./get-picks-submit-state";
@@ -17,15 +15,8 @@ import PicksActionBar from "./picks-action-bar";
 import type { PickSubmissionData } from "./pick-submission-types";
 import TeamSelection from "./team-selection";
 import { getSelectedPickItems } from "./get-selected-pick-items";
-import { randomizePickSelections } from "./randomize-pick-selections";
+import RandomPickDialog from "./random-pick-dialog";
 import { usePicksSelection } from "./use-picks-selection";
-
-type PendingRandomPick = {
-  teamIds: Id<"teams">[];
-  categoryIds: Id<"categories">[];
-};
-
-type ConfirmationMode = "manual" | "random";
 
 export default function PicksSubmissionForm({
   eventCode,
@@ -35,12 +26,9 @@ export default function PicksSubmissionForm({
   data: PickSubmissionData;
 }) {
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [confirmationOpen, setConfirmationOpen] = useState(false);
-  const [confirmationMode, setConfirmationMode] =
-    useState<ConfirmationMode>("manual");
-  const [pendingRandomPick, setPendingRandomPick] =
-    useState<PendingRandomPick | null>(null);
+  const [openDialog, setOpenDialog] = useState<"manual" | "random" | null>(null);
   const submitPicks = useMutation(api.picks.submit);
+  const submitRandomPick = useMutation(api.picks.submitRandom);
   const numberOfTeamPicks = Number(data.event.numberOfTeamPicks);
   const numberOfCategoryPicks = Number(data.event.numberOfCategoryPicks);
   const picksSelection = usePicksSelection({
@@ -48,59 +36,41 @@ export default function PicksSubmissionForm({
     numberOfTeamPicks,
     numberOfCategoryPicks,
   });
-  const confirmationTeamIds =
-    confirmationMode === "random" && pendingRandomPick !== null
-      ? pendingRandomPick.teamIds
-      : picksSelection.selectedTeamIds;
-  const confirmationCategoryIds =
-    confirmationMode === "random" && pendingRandomPick !== null
-      ? pendingRandomPick.categoryIds
-      : picksSelection.selectedCategoryIds;
   const { selectedTeams, selectedCategories } = getSelectedPickItems({
     teams: data.teams,
     categories: data.categories,
-    selectedTeamIds: confirmationTeamIds,
-    selectedCategoryIds: confirmationCategoryIds,
+    selectedTeamIds: picksSelection.selectedTeamIds,
+    selectedCategoryIds: picksSelection.selectedCategoryIds,
   });
-  const fieldsDisabled = arePicksFieldsDisabled(data.event);
+  const fieldsDisabled = !data.canSubmitManual;
+  // After submissions close, a player with no picks can still name a random pick.
+  const nameDisabled = !data.canSubmitManual && !data.canSubmitRandom;
   const submitState = getPicksSubmitState({
     data,
     hasExactTeamCount: picksSelection.hasExactTeamCount,
     hasExactCategoryCount: picksSelection.hasExactCategoryCount,
   });
 
-  function handleConfirmationOpenChange(open: boolean) {
-    setConfirmationOpen(open);
-
-    if (!open) {
-      setPendingRandomPick(null);
-      setConfirmationMode("manual");
-    }
-  }
-
-  async function handleConfirmSubmit() {
-    const teamIds =
-      confirmationMode === "random" && pendingRandomPick !== null
-        ? pendingRandomPick.teamIds
-        : picksSelection.selectedTeamIds;
-    const categoryIds =
-      confirmationMode === "random" && pendingRandomPick !== null
-        ? pendingRandomPick.categoryIds
-        : picksSelection.selectedCategoryIds;
-    const isRandom = confirmationMode === "random";
-
+  async function save(kind: "manual" | "random") {
     setIsSubmitting(true);
 
     try {
-      await submitPicks({
-        eventCode,
-        teamIds,
-        categoryIds,
-        displayName: picksSelection.displayName,
-        isRandom,
-      });
-      handleConfirmationOpenChange(false);
-      toast.success("Picks saved.");
+      if (kind === "random") {
+        await submitRandomPick({
+          eventCode,
+          displayName: picksSelection.displayName,
+          replaceExisting: true,
+        });
+      } else {
+        await submitPicks({
+          eventCode,
+          teamIds: picksSelection.selectedTeamIds,
+          categoryIds: picksSelection.selectedCategoryIds,
+          displayName: picksSelection.displayName,
+        });
+      }
+      setOpenDialog(null);
+      toast.success(kind === "random" ? "Random pick saved." : "Picks saved.");
     } catch (error) {
       toast.danger(
         error instanceof Error ? error.message : "Could not save picks.",
@@ -139,7 +109,7 @@ export default function PicksSubmissionForm({
       <div className="max-w-md">
         <DisplayNameField
           displayName={picksSelection.displayName}
-          disabled={fieldsDisabled}
+          disabled={nameDisabled}
           onDisplayNameChange={picksSelection.setDisplayName}
           eventCode={eventCode}
           teamIds={picksSelection.selectedTeamIds}
@@ -174,34 +144,28 @@ export default function PicksSubmissionForm({
         reviewLabel={data.existingPick !== null ? "Review and update" : "Review and submit"}
         disabledReason={submitState.disabledReason}
         isSubmitting={isSubmitting}
-        onRandomize={() => {
-          setPendingRandomPick(
-            randomizePickSelections({
-              teams: data.teams,
-              categories: data.categories,
-              numberOfTeamPicks,
-              numberOfCategoryPicks,
-            }),
-          );
-          setConfirmationMode("random");
-          setConfirmationOpen(true);
-        }}
-        onReview={() => {
-          setConfirmationMode("manual");
-          setConfirmationOpen(true);
-        }}
+        onRandomize={() => setOpenDialog("random")}
+        onReview={() => setOpenDialog("manual")}
       />
 
       <PicksConfirmationDialog
-        open={confirmationOpen}
-        onOpenChange={handleConfirmationOpenChange}
-        isRandomPick={confirmationMode === "random"}
+        open={openDialog === "manual"}
+        onOpenChange={(open) => setOpenDialog(open ? "manual" : null)}
         selectedTeams={selectedTeams}
         selectedCategories={selectedCategories}
         displayName={picksSelection.displayName}
         submitLabel={submitState.submitLabel}
         isSubmitting={isSubmitting}
-        onConfirm={handleConfirmSubmit}
+        onConfirm={() => save("manual")}
+      />
+      <RandomPickDialog
+        open={openDialog === "random"}
+        onOpenChange={(open) => setOpenDialog(open ? "random" : null)}
+        teamCount={numberOfTeamPicks}
+        categoryCount={numberOfCategoryPicks}
+        replacesPicks={data.existingPick !== null}
+        isSubmitting={isSubmitting}
+        onConfirm={() => void save("random")}
       />
     </div>
   );

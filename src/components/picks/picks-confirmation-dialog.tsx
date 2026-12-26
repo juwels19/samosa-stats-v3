@@ -5,13 +5,11 @@ import type {
   PickSubmissionCategory,
   PickSubmissionTeam,
 } from "./pick-submission-types";
-import PicksRandomSubmitBanner from "./picks-random-submit-banner";
 import PicksSummaryContent from "./picks-summary-content";
 
 export default function PicksConfirmationDialog({
   open,
   onOpenChange,
-  isRandomPick,
   selectedTeams,
   selectedCategories,
   displayName,
@@ -21,7 +19,6 @@ export default function PicksConfirmationDialog({
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  isRandomPick: boolean;
   selectedTeams: PickSubmissionTeam[];
   selectedCategories: PickSubmissionCategory[];
   displayName: string;
@@ -45,7 +42,6 @@ export default function PicksConfirmationDialog({
             </p>
           </Modal.Header>
           <Modal.Body className="flex flex-col gap-4">
-            {isRandomPick ? <PicksRandomSubmitBanner /> : null}
             <PicksSummaryContent
               selectedTeams={selectedTeams}
               selectedCategories={selectedCategories}

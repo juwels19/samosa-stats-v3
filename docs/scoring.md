@@ -10,6 +10,21 @@ Every submission also gets the event's global categories. Players never choose t
 
 Random submissions are scored with the same rules as manual submissions.
 
+### Submission rules
+
+The server applies these rules (`convex/lib/picks/pick_permissions.ts`):
+
+| Event status | Player with no picks | Player with manual picks |
+|---|---|---|
+| Submissions open | Manual or random | Change them, or replace them with a random pick |
+| Submissions closed | Random only | No change |
+| All other statuses | Nothing | No change |
+
+- A player has one submission for each event.
+- The server chooses the teams and categories of a random pick (`picks.submitRandom`). The player sees them after they are saved.
+- A random pick is final. The player can't change or replace it.
+- Other players' picks are secret until the event is ONGOING, when no one can submit any more.
+
 ## Definitions
 
 All counts include all submissions for the event, random submissions included.

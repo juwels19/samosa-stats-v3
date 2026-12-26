@@ -3,6 +3,7 @@ import type { MutationCtx, QueryCtx } from "../../_generated/server";
 import { getActiveSeason } from "../events/data";
 import { normalizeEventCode } from "../events/normalize_event_code";
 import { sortCategoriesByText } from "../events/sort";
+import { getPickPermissions } from "./pick_permissions";
 import { splitEventCategories } from "./split_event_categories";
 
 export async function getEventSubmissionData(
@@ -48,14 +49,12 @@ export async function getEventSubmissionData(
     teams,
     categories: selectableCategories,
     existingPick,
-    canSubmitManual: event.status === "SUBMISSIONS_OPEN",
-    canSubmitRandom:
-      event.status === "SUBMISSIONS_OPEN" ||
-      event.status === "SUBMISSIONS_CLOSED",
+    ...getPickPermissions({ status: event.status, existingPick }),
   };
 }
 
-async function getEventByCode(ctx: QueryCtx | MutationCtx, eventCode: string) {
+/** The active season's event with this code, or null. */
+export async function getEventByCode(ctx: QueryCtx | MutationCtx, eventCode: string) {
   const activeSeason = await getActiveSeason(ctx);
 
   if (activeSeason === null) {

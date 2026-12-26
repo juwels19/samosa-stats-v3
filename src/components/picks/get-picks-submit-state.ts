@@ -14,7 +14,6 @@ export function getPicksSubmitState({
   const hasEnoughCategories =
     data.categories.length >= Number(data.event.numberOfCategoryPicks);
   const hasExactCounts = hasExactTeamCount && hasExactCategoryCount;
-  const canSubmitManual = data.canSubmitManual && hasExactCounts;
 
   if (!hasEnoughTeams || !hasEnoughCategories) {
     return {
@@ -31,18 +30,17 @@ export function getPicksSubmitState({
       canSubmit: false,
       canRandomize: false,
       submitLabel: getSubmitLabel(data.existingPick !== null),
-      disabledReason: "Pick submissions are not open for this event.",
+      disabledReason: getLockedReason(data),
     };
   }
 
-  if (!canSubmitManual) {
+  if (!data.canSubmitManual) {
     return {
       canSubmit: false,
-      canRandomize: data.canSubmitRandom,
+      canRandomize: true,
       submitLabel: getSubmitLabel(data.existingPick !== null),
-      disabledReason: data.canSubmitRandom
-        ? "Only random picks can be submitted after submissions close."
-        : "Pick submissions are not open for this event.",
+      disabledReason:
+        "Only random picks can be submitted after submissions close.",
     };
   }
 
@@ -62,6 +60,15 @@ export function getPicksSubmitState({
     submitLabel: getSubmitLabel(data.existingPick !== null),
     disabledReason: null,
   };
+}
+
+function getLockedReason({ event, existingPick }: PickSubmissionData) {
+  if (event.status === "SUBMISSIONS_OPEN" || event.status === "SUBMISSIONS_CLOSED") {
+    return existingPick?.isRandom
+      ? "Your random pick is saved. You can't change it."
+      : "Submissions are closed. Your picks are saved.";
+  }
+  return "Pick submissions are not open for this event.";
 }
 
 function getSubmitLabel(hasExistingPick: boolean) {

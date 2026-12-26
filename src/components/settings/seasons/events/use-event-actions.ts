@@ -13,7 +13,7 @@ type PendingAction = { eventId: string; action: "refresh" | "random" } | null;
 export function useEventActions(seasonYear: number | null) {
   const [pending, setPending] = useState<PendingAction>(null);
   const refreshTeams = useMutation(api.events.refreshTeams);
-  const generateRandomPick = useMutation(api.picks.generateRandom);
+  const generateRandomPick = useMutation(api.picks.submitRandom);
 
   async function runRefreshTeams(event: Doc<"events">) {
     if (seasonYear === null) return;
@@ -39,14 +39,12 @@ export function useEventActions(seasonYear: number | null) {
   async function runRandomPick(event: Doc<"events">) {
     setPending({ eventId: event._id, action: "random" });
     try {
-      const result = await generateRandomPick({ eventCode: event.eventCode });
-      toast.success("Random pick generated", {
-        description: `${event.displayName} saved as a ${
-          result.isRandom ? "random" : "manual"
-        } pick.`,
+      await generateRandomPick({ eventCode: event.eventCode, replaceExisting: false });
+      toast.success("Random pick saved", {
+        description: `Your picks for ${event.displayName} are saved.`,
       });
     } catch (error) {
-      toast.danger("Random pick not generated", {
+      toast.danger("Random pick not saved", {
         description: error instanceof Error ? error.message : "Please try again.",
       });
     } finally {
