@@ -11,6 +11,8 @@ import type { Doc } from "../../../../../../convex/_generated/dataModel";
 import { parseGlobalValueFormula } from "../../../../../../convex/lib/scoring/global_value";
 import { getScriptSets } from "../../../../../../convex/lib/scoring/script/contract";
 import type { WinnerConfig } from "../../../../../../convex/lib/scoring/winner_config";
+import ApplyToEventsSwitch from "../apply-to-events-switch";
+import { useCategoryVersions } from "../use-category-versions";
 import AiConfigPrompt, { type GenerationResult } from "./ai-config-prompt";
 import { AiMark, AiMarksProvider } from "./ai-marks";
 import AiResultBanner from "./ai-result-banner";
@@ -55,6 +57,9 @@ export default function CategoryScoringForm({
 }) {
   const setWinnerSource = useMutation(api.categories.setWinnerSource);
   const [isSaving, setIsSaving] = useState(false);
+  // On at first: a scoring fix is usually for the event that needs its winners now.
+  const [applyToEvents, setApplyToEvents] = useState(true);
+  const { versions, eventsInProgress } = useCategoryVersions(category._id);
   const form = useForm<ScoringFormValues>({
     defaultValues: toFormValues(category.winnerSource),
   });
@@ -200,6 +205,7 @@ export default function CategoryScoringForm({
         ...(scriptCode.trim()
           ? { script: { code: scriptCode, description: scriptDescription } }
           : {}),
+        applyToEventsInProgress: applyToEvents,
       });
       form.reset(values);
       toast.success("Scoring saved", { description: category.text });
@@ -223,6 +229,7 @@ export default function CategoryScoringForm({
             className="w-full sm:w-auto"
             isPending={isSaving}
             isDisabled={
+              versions === undefined ||
               formulaError !== null ||
               scriptIssue !== null ||
               (mode === "config" && (!check.ok || apiIssue !== null))
@@ -245,6 +252,12 @@ export default function CategoryScoringForm({
         isConfigReady={check.ok}
         pointsSource={pointsSource}
         valueFormula={valueFormula}
+      />
+
+      <ApplyToEventsSwitch
+        events={eventsInProgress}
+        isSelected={applyToEvents}
+        onChange={setApplyToEvents}
       />
 
       <ScoringStep

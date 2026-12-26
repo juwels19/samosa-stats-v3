@@ -6,8 +6,8 @@ import { eventStatusValidator } from "./lib/events/validators";
 import { getEventByCode } from "./lib/picks/get_event_submission_data";
 import { arePicksPublic } from "./lib/picks/pick_permissions";
 import { getCategoryResults } from "./lib/results/category_results";
+import { getEventCategories } from "./lib/categories/versions";
 import {
-  getEventCategories,
   getEventResultsRow,
   getEventTeams,
   resultMatchesSource,

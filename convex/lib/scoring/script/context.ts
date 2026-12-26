@@ -2,7 +2,8 @@ import type { Doc, Id } from "../../../_generated/dataModel";
 import type { QueryCtx } from "../../../_generated/server";
 import { getDataEventCode } from "../../events/data";
 import { getCategoryValues } from "../category_values";
-import { getEventCategories, getEventResultsRow, getEventTeams, resultMatchesSource } from "../event_db";
+import { getEventCategories } from "../../categories/versions";
+import { getEventResultsRow, getEventTeams, resultMatchesSource } from "../event_db";
 import { getGlobalValueInputs } from "../global_value";
 import type { ScriptContextData } from "./contract";
 

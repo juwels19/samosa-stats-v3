@@ -1,6 +1,7 @@
 import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
 
+import { categoryContentFields } from "./lib/categories/validators";
 import {
   discordMessageFields,
   mockEventValidator,
@@ -10,9 +11,6 @@ import {
   categoryWinnerResultValidator,
   eventResultsFields,
   eventScoreFields,
-  pointsSourceValidator,
-  scoringScriptValidator,
-  winnerSourceValidator,
 } from "./lib/scoring/validators";
 
 export default defineSchema({
@@ -72,6 +70,8 @@ export default defineSchema({
       v.literal("ONGOING"),
       v.literal("COMPLETE"),
     ),
+    /** The older category versions this event keeps. Other categories use the current version. */
+    categoryVersions: v.optional(v.array(v.id("categoryVersions"))),
     /** Set on a test copy of an event. See docs/testing.md. */
     mock: v.optional(mockEventValidator),
   })
@@ -88,22 +88,25 @@ export default defineSchema({
     .index("byEvent", ["event"])
     .index("byTeam", ["team"])
     .index("byEventAndTeam", ["event", "team"]),
+  /** Each row holds the category's current version. See convex/lib/categories/versions.ts. */
   categories: defineTable({
-    text: v.string(),
-    scoringDescription: v.string(),
+    ...categoryContentFields,
     season: v.id("seasons"),
     isGlobal: v.boolean(),
-    /** Not set means the category has no scoring setup yet. */
-    winnerSource: v.optional(winnerSourceValidator),
-    /** Global categories only: the formula of event values that gives the category's value. */
-    valueFormula: v.optional(v.string()),
-    /** Global categories only: "script" takes the points from the script. Not set means the formula. */
-    pointsSource: v.optional(pointsSourceValidator),
-    /** Used when the winners or the points come from a script. */
-    script: v.optional(scoringScriptValidator),
+    /** The number of the current version. Not set means 1. */
+    version: v.optional(v.number()),
+    /** When the current version was saved. Not set means when the category was added. */
+    versionSavedAt: v.optional(v.number()),
   })
     .index("bySeason", ["season"])
     .index("bySeasonAndIsGlobal", ["season", "isGlobal"]),
+  /** The older versions of each category. A row never changes after it is saved. */
+  categoryVersions: defineTable({
+    ...categoryContentFields,
+    category: v.id("categories"),
+    version: v.number(),
+    savedAt: v.number(),
+  }).index("byCategory", ["category"]),
   picks: defineTable({
     event: v.id("events"),
     user: v.id("users"),

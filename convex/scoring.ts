@@ -42,9 +42,9 @@ import {
   resultsStatusValidator,
   teamWinnerResultValidator,
 } from "./lib/scoring/validators";
+import { getEventCategories, getEventCategory, getPinnedVersions } from "./lib/categories/versions";
 import {
   getCategoryWinnersRow,
-  getEventCategories,
   getEventTeams,
   assertResultsNotFinal,
   getResultsStatus,
@@ -127,6 +127,8 @@ const eventScoringCategoryValidator = v.object({
     v.array(v.object({ name: v.string(), uniqueness: v.number() })),
     v.null(),
   ),
+  /** True when the event keeps an older version of the category. */
+  usesOlderVersion: v.boolean(),
 });
 
 /** The least unique submissions at an event, with their names. */
@@ -195,7 +197,7 @@ export const getEventScoring = query({
       throw new Error("The event's season was not found.");
     }
 
-    const [categories, picks, winnerRows, teams, resultsStatus, pointsRows] = await Promise.all([
+    const [categories, picks, winnerRows, teams, resultsStatus, pointsRows, pinned] = await Promise.all([
       getEventCategories(ctx, event),
       ctx.db
         .query("picks")
@@ -208,6 +210,7 @@ export const getEventScoring = query({
       getEventTeams(ctx, event._id),
       getResultsStatus(ctx, event._id),
       getCategoryPointsRows(ctx, event._id),
+      getPinnedVersions(ctx, event),
     ]);
 
     const categoryIds = new Set(categories.map((category) => category._id));
@@ -278,6 +281,7 @@ export const getEventScoring = query({
               ? (pointsRows.get(category._id) ?? null)
               : null,
           leastUnique: category.winnerSource?.type === "leastUnique" ? leastUnique : null,
+          usesOlderVersion: pinned.has(category._id),
         };
       }),
     };
@@ -358,12 +362,13 @@ export const saveCalculatedWinners = internalMutation({
   returns: v.null(),
   handler: async (ctx, args) => {
     // The results can become final while the action runs.
-    if ((await getResultsStatus(ctx, args.eventId)) === "final") {
+    const event = await ctx.db.get(args.eventId);
+    if (event === null || (await getResultsStatus(ctx, args.eventId)) === "final") {
       return null;
     }
     for (const { categoryId, ...outcome } of args.outcomes) {
       // The category can change to manual while the action runs.
-      const category = await ctx.db.get(categoryId);
+      const category = await getEventCategory(ctx, event, categoryId);
       if (category?.winnerSource?.type !== "config") {
         continue;
       }
@@ -514,14 +519,12 @@ export const setManualWinners = mutation({
       throw new Error("Only admins can set category winners.");
     }
 
-    const [event, category] = await Promise.all([
-      ctx.db.get(args.eventId),
-      ctx.db.get(args.categoryId),
-    ]);
+    const event = await ctx.db.get(args.eventId);
     if (event === null) {
       throw new Error("Event not found.");
     }
-    if (category === null || !event.categories.includes(category._id)) {
+    const category = await getEventCategory(ctx, event, args.categoryId);
+    if (category === null) {
       throw new Error("The category is not offered at this event.");
     }
     if (category.winnerSource?.type !== "manual") {

@@ -1,5 +1,5 @@
 import type { Doc, Id } from "../../_generated/dataModel";
-import type { MutationCtx } from "../../_generated/server";
+import type { MutationCtx, QueryCtx } from "../../_generated/server";
 import { replacePickSelections } from "../picks/replace_pick_selections";
 
 /** Deletes picks with their teams, categories and score adjustments. */
@@ -25,18 +25,20 @@ export function isJobForEvent(args: readonly unknown[], eventId: Id<"events">) {
   );
 }
 
-/** Cancels the event's scheduled steps that have not run. Returns how many. */
-export async function cancelEventJobs(ctx: MutationCtx, eventId: Id<"events">) {
+/** The event's scheduled steps that have not run. */
+export async function getPendingEventJobs(ctx: QueryCtx, eventId: Id<"events">) {
   // Convex deletes old jobs by itself, so this table stays small.
   const jobs = await ctx.db.system.query("_scheduled_functions").collect();
-  let cancelledCount = 0;
+  return jobs.filter((job) => job.state.kind === "pending" && isJobForEvent(job.args, eventId));
+}
+
+/** Cancels the event's scheduled steps that have not run. Returns how many. */
+export async function cancelEventJobs(ctx: MutationCtx, eventId: Id<"events">) {
+  const jobs = await getPendingEventJobs(ctx, eventId);
   for (const job of jobs) {
-    if (job.state.kind === "pending" && isJobForEvent(job.args, eventId)) {
-      await ctx.scheduler.cancel(job._id);
-      cancelledCount += 1;
-    }
+    await ctx.scheduler.cancel(job._id);
   }
-  return cancelledCount;
+  return jobs.length;
 }
 
 /**

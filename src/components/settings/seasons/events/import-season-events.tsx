@@ -8,7 +8,7 @@ import { CalendarPlusIcon, TriangleAlertIcon } from "lucide-react";
 import { useState } from "react";
 import { DIALOG_FOOTER_CLASS } from "@/components/common/dialog-footer";
 import { formatDateRange } from "@/components/events/utils";
-import { editEventPickSettingsSchema } from "@/components/events/constants";
+import { eventPickCountsSchema } from "@/components/events/constants";
 import { getEventsForYear, getTeamsForYearAndCode, type FrcSeasonEvent } from "@/lib/fetch/frc-events";
 import { cn } from "@/lib/utils";
 import { api } from "../../../../../convex/_generated/api";
@@ -67,7 +67,7 @@ export default function ImportSeasonEvents({
       )
     : events;
   const addable = events.filter((event) => !isAdded(event));
-  const countsValid = editEventPickSettingsSchema.safeParse({
+  const countsValid = eventPickCountsSchema.safeParse({
     numberOfTeamPicks: teamPicks,
     numberOfCategoryPicks: categoryPicks,
   });

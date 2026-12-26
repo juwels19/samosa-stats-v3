@@ -1,6 +1,6 @@
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
-import type { Doc } from "./_generated/dataModel";
+import type { Doc, Id } from "./_generated/dataModel";
 import {
   type ActionCtx,
   type QueryCtx,
@@ -26,14 +26,17 @@ import {
   getActiveSeason,
   getTeamSyncDetailsForEvent,
 } from "./lib/events/data";
-import { cancelEventJobs, deleteEventWithData } from "./lib/events/delete_event";
+import { cancelEventJobs, deleteEventWithData, getPendingEventJobs } from "./lib/events/delete_event";
 import { normalizeEventCode } from "./lib/events/normalize_event_code";
 import {
   CLOSE_STEP_INDEX,
   getEventStatusTransitionTimestamps,
+  getJobStatus,
   getScheduledStatus,
   scheduleEventStatusTransitions,
 } from "./lib/events/scheduling";
+import { canEditEvent, getStatusChangeIssue, isAnnouncedStatus } from "./lib/events/status_rules";
+import { moveEventDates } from "./lib/events/update_event";
 import {
   sortCategoriesByText,
   sortEventsByStartDate,
@@ -54,8 +57,6 @@ import {
   teamSyncDetailsValidator,
   teamSyncResultValidator,
   validateEventFields,
-  validateEventPickSettings,
-  canEditPickSettingsForEvent,
 } from "./lib/events/validators";
 import { getResultsStatus } from "./lib/scoring/event_db";
 import { getCurrentUser } from "./users";
@@ -300,9 +301,14 @@ export const cancelScheduledSteps = internalMutation({
   },
 });
 
-export const updatePickSettings = mutation({
+/** Edits an event before its submissions open. New dates schedule its steps again. */
+export const update = mutation({
   args: {
     eventId: v.id("events"),
+    name: v.string(),
+    displayName: v.string(),
+    startDate: v.string(),
+    endDate: v.string(),
     numberOfTeamPicks: v.int64(),
     numberOfCategoryPicks: v.int64(),
     categories: v.array(v.id("categories")),
@@ -321,26 +327,137 @@ export const updatePickSettings = mutation({
       throw new Error("Event not found.");
     }
 
-    if (!canEditPickSettingsForEvent(event.status)) {
-      throw new Error(
-        "Pick settings can only be edited for upcoming events or open submissions.",
-      );
+    if (!canEditEvent(event.status)) {
+      throw new Error("An event can only be edited before its submissions open.");
     }
 
-    validateEventPickSettings({
-      numberOfTeamPicks: args.numberOfTeamPicks,
-      numberOfCategoryPicks: args.numberOfCategoryPicks,
-      categories: args.categories,
+    const name = args.name.trim();
+    const displayName = args.displayName.trim();
+    const { numberOfTeamPicks, numberOfCategoryPicks, categories } = args;
+    const startDate = args.startDate.trim();
+    const endDate = args.endDate.trim();
+
+    validateEventFields({
+      name,
+      displayName,
+      eventCode: event.eventCode,
+      startDate,
+      endDate,
+      numberOfTeamPicks,
+      numberOfCategoryPicks,
+      categories,
+    });
+    await assertCategoriesBelongToSeason(ctx, categories, event.season);
+
+    await ctx.db.patch(event._id, {
+      name,
+      displayName,
+      numberOfTeamPicks,
+      numberOfCategoryPicks,
+      categories,
+    });
+    await moveEventDates(ctx, event, { startDate, endDate });
+
+    return null;
+  },
+});
+
+/** The status changes an event still has scheduled, in order. */
+export const getScheduledStatusChanges = query({
+  args: { eventId: v.id("events") },
+  returns: v.array(v.object({ status: eventStatusValidator, at: v.number() })),
+  handler: async (ctx, args) => {
+    const currentUser = await getCurrentUser(ctx);
+    if (!currentUser?.isAdmin) {
+      throw new Error("Only admins can view an event's schedule.");
+    }
+    return (await getPendingEventJobs(ctx, args.eventId))
+      .flatMap((job) => {
+        const status = getJobStatus(job);
+        return status === null ? [] : [{ status, at: job.scheduledTime }];
+      })
+      .toSorted((a, b) => a.at - b.at);
+  },
+});
+
+/**
+ * Sets an event's status by hand, forward or back. The schedule stays: a
+ * later scheduled step still runs when it moves the status forward.
+ */
+export const overrideStatus = mutation({
+  args: {
+    eventId: v.id("events"),
+    status: eventStatusValidator,
+    /** Post the status's message to Discord. */
+    announce: v.boolean(),
+  },
+  returns: v.null(),
+  async handler(ctx, args) {
+    const currentUser = await getCurrentUser(ctx);
+    if (!currentUser?.isAdmin) {
+      throw new Error("Only admins can change an event's status.");
+    }
+    const event = await ctx.db.get(args.eventId);
+    if (event === null) {
+      throw new Error("Event not found.");
+    }
+    const [resultsStatus, picks] = await Promise.all([
+      getResultsStatus(ctx, event._id),
+      ctx.db
+        .query("picks")
+        .withIndex("byEvent", (q) => q.eq("event", event._id))
+        .collect(),
+    ]);
+    const issue = getStatusChangeIssue({
+      current: event.status,
+      next: args.status,
+      isFinal: resultsStatus === "final",
+      isMock: event.mock !== undefined,
+      pickCount: picks.length,
+    });
+    if (issue !== null) {
+      throw new Error(issue);
+    }
+
+    await ctx.db.patch(event._id, {
+      status: args.status,
+      // An upcoming event uses the current version of each category.
+      ...(args.status === "UPCOMING" ? { categoryVersions: undefined } : {}),
     });
 
-    await assertCategoriesBelongToSeason(ctx, args.categories, event.season);
+    // The scheduled close step refreshes the teams, so this does too.
+    const refreshTeams =
+      args.status === "SUBMISSIONS_CLOSED" && isStatusAdvance(event.status, args.status);
+    const announce = args.announce && isAnnouncedStatus(args.status) ? args.status : null;
+    if (refreshTeams || announce !== null) {
+      await ctx.scheduler.runAfter(0, internal.events.finishStatusOverride, {
+        eventId: event._id,
+        refreshTeams,
+        announce,
+      });
+    }
+    return null;
+  },
+});
 
-    await ctx.db.patch(args.eventId, {
-      numberOfTeamPicks: args.numberOfTeamPicks,
-      numberOfCategoryPicks: args.numberOfCategoryPicks,
-      categories: args.categories,
-    });
-
+/** The slow work after `overrideStatus`: the team refresh and the Discord message. */
+export const finishStatusOverride = internalAction({
+  args: {
+    eventId: v.id("events"),
+    refreshTeams: v.boolean(),
+    announce: v.union(
+      v.literal("SUBMISSIONS_OPEN"),
+      v.literal("SUBMISSIONS_CLOSED"),
+      v.literal("ONGOING"),
+      v.null(),
+    ),
+  },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    if (args.refreshTeams) await refreshTeamsFromFrcEvents(ctx, args.eventId);
+    if (args.announce === null) return null;
+    const event = await ctx.runQuery(internal.events.getForNotification, { eventId: args.eventId });
+    if (event !== null) await notifyDiscord(ctx, event, args.announce);
     return null;
   },
 });
@@ -403,33 +520,25 @@ export const announceSubmissionsClosed = internalAction({
     });
     if (event === null) return null;
 
-    try {
-      const teamSyncDetails = await ctx.runQuery(
-        internal.events.getTeamSyncDetails,
-        {
-          eventId: args.eventId,
-        },
-      );
-      const teams = await getTeamsForYearAndCode({
-        year: teamSyncDetails.seasonYear,
-        eventCode: teamSyncDetails.eventCode,
-      });
-
-      await ctx.runMutation(internal.events.syncTeams, {
-        eventId: args.eventId,
-        teams,
-      });
-    } catch (error) {
-      console.warn("Unable to refresh event teams before closing submissions.", {
-        eventId: args.eventId,
-        error,
-      });
-    }
-
+    await refreshTeamsFromFrcEvents(ctx, args.eventId);
     await notifyDiscord(ctx, event, "SUBMISSIONS_CLOSED");
     return null;
   },
 });
+
+/** Gets the final team list when submissions close. A failure does not stop the close. */
+async function refreshTeamsFromFrcEvents(ctx: ActionCtx, eventId: Id<"events">) {
+  try {
+    const teamSyncDetails = await ctx.runQuery(internal.events.getTeamSyncDetails, { eventId });
+    const teams = await getTeamsForYearAndCode({
+      year: teamSyncDetails.seasonYear,
+      eventCode: teamSyncDetails.eventCode,
+    });
+    await ctx.runMutation(internal.events.syncTeams, { eventId, teams });
+  } catch (error) {
+    console.warn("Unable to refresh event teams before closing submissions.", { eventId, error });
+  }
+}
 
 export const announceOngoing = internalAction({
   args: {
@@ -458,6 +567,8 @@ export const sendPickSubmissionReminder = internalAction({
       eventId: args.eventId,
     });
     if (event === null) return null;
+    // An admin can open or close submissions by hand before the reminder.
+    if (event.status !== "SUBMISSIONS_OPEN" && !event.isMock) return null;
 
     await notifyDiscord(ctx, event, "PICK_REMINDER");
     return null;

@@ -1,14 +1,15 @@
 "use client";
 
 import { Button, Dropdown, Label } from "@heroui/react";
-import { EllipsisIcon, PencilIcon, RefreshCwIcon, ShuffleIcon, Trash2Icon } from "lucide-react";
+import { ArrowRightLeftIcon, EllipsisIcon, PencilIcon, RefreshCwIcon, ShuffleIcon, Trash2Icon } from "lucide-react";
 import type { Doc } from "../../../../../convex/_generated/dataModel";
-import { canEditPickSettingsForEvent } from "@/components/events/can-edit-pick-settings-for-event";
+import { canEditEvent } from "../../../../../convex/lib/events/status_rules";
 
 export default function EventRowMenu({
   event,
   isPending,
   onEdit,
+  onChangeStatus,
   onRefreshTeams,
   onRandomPick,
   onDelete,
@@ -16,11 +17,17 @@ export default function EventRowMenu({
   event: Doc<"events">;
   isPending: boolean;
   onEdit: () => void;
+  onChangeStatus: () => void;
   onRefreshTeams: () => void;
   onRandomPick: () => void;
   onDelete: () => void;
 }) {
-  const editable = canEditPickSettingsForEvent(event.status);
+  const disabledKeys = [
+    ...(canEditEvent(event.status) ? [] : ["edit"]),
+    // A mock event has its own status controls on the Testing page.
+    ...(event.mock === undefined ? [] : ["status"]),
+    ...(event.status === "UPCOMING" || event.status === "SUBMISSIONS_OPEN" ? [] : ["refresh"]),
+  ];
 
   return (
     <Dropdown>
@@ -36,9 +43,10 @@ export default function EventRowMenu({
       <Dropdown.Popover placement="bottom end" className="min-w-44">
         <Dropdown.Menu
           aria-label={`Actions for ${event.displayName}`}
-          disabledKeys={editable ? [] : ["edit", "refresh"]}
+          disabledKeys={disabledKeys}
           onAction={(key) => {
             if (key === "edit") onEdit();
+            if (key === "status") onChangeStatus();
             if (key === "refresh") onRefreshTeams();
             if (key === "random") onRandomPick();
             if (key === "delete") onDelete();
@@ -47,6 +55,10 @@ export default function EventRowMenu({
           <Dropdown.Item id="edit" textValue="Edit">
             <PencilIcon className="size-4 shrink-0 text-muted" aria-hidden />
             <Label>Edit</Label>
+          </Dropdown.Item>
+          <Dropdown.Item id="status" textValue="Change status">
+            <ArrowRightLeftIcon className="size-4 shrink-0 text-muted" aria-hidden />
+            <Label>Change status</Label>
           </Dropdown.Item>
           <Dropdown.Item id="refresh" textValue="Refresh teams">
             <RefreshCwIcon className="size-4 shrink-0 text-muted" aria-hidden />

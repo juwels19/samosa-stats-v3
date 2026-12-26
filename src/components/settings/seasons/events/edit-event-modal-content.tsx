@@ -7,8 +7,8 @@ import type { Doc } from "../../../../../convex/_generated/dataModel";
 import CategorySelectionStep from "./category-selection-step";
 import type { EditEventModalData } from "@/components/events/constants";
 import EditEventConfirmationStep from "./edit-event-confirmation-step";
+import EditEventDetailsStep from "./edit-event-details-step";
 import EditEventFooter from "./edit-event-footer";
-import EditEventPickSettingsStep from "./edit-event-pick-settings-step";
 
 type EditEventModalContentProps = {
   event: Doc<"events">;
@@ -32,13 +32,13 @@ export default function EditEventModalContent({
       isOpen={isOpen}
       onOpenChange={onOpenChange}
       title="Edit event"
-      description="Update pick counts and available categories."
+      description="You can edit an event until its submissions open."
       steps={[
         {
-          id: "pick-settings",
-          title: "Pick settings",
-          description: "Set required pick counts.",
-          content: <EditEventPickSettingsStep />,
+          id: "details",
+          title: "Details",
+          description: "Set the names, dates and pick counts.",
+          content: <EditEventDetailsStep event={event} />,
         },
         {
           id: "categories",

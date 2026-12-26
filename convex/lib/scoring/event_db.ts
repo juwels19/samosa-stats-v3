@@ -4,13 +4,6 @@ import { evaluateGlobalValue, type GlobalValueInputs } from "./global_value";
 
 /** Database helpers that event scoring and event results share. */
 
-export async function getEventCategories(ctx: QueryCtx, event: Doc<"events">) {
-  const categories = await Promise.all(
-    event.categories.map((categoryId) => ctx.db.get(categoryId)),
-  );
-  return categories.filter((category) => category !== null);
-}
-
 export async function getEventTeams(ctx: QueryCtx, eventId: Id<"events">) {
   const eventTeams = await ctx.db
     .query("eventTeams")

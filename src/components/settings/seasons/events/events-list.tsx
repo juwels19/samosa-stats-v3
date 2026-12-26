@@ -8,6 +8,7 @@ import { formatDateRange } from "@/components/events/utils";
 import SettingsPageHeader from "@/components/settings/common/settings-page-header";
 import { api } from "../../../../../convex/_generated/api";
 import type { Id } from "../../../../../convex/_generated/dataModel";
+import ChangeStatusDialog from "./change-status-dialog";
 import CreateEvent from "./create-event";
 import ImportSeasonEvents from "./import-season-events";
 import DeleteEventDialog from "./delete-event-dialog";
@@ -25,12 +26,13 @@ export default function EventsList() {
   );
   const actions = useEventActions(eventData?.activeSeason?.year ?? null);
   const [editingId, setEditingId] = useState<Id<"events"> | null>(null);
-
+  const [statusId, setStatusId] = useState<Id<"events"> | null>(null);
   const [deletingId, setDeletingId] = useState<Id<"events"> | null>(null);
 
   const events = eventData?.events ?? [];
   const players = eventData?.approvedPlayerCount;
   const editingEvent = events.find((event) => event._id === editingId) ?? null;
+  const statusEvent = events.find((event) => event._id === statusId) ?? null;
   const deletingEvent = events.find((event) => event._id === deletingId) ?? null;
 
   const header = (
@@ -88,6 +90,7 @@ export default function EventsList() {
       event={event}
       isPending={actions.isPending(event._id)}
       onEdit={() => setEditingId(event._id)}
+      onChangeStatus={() => setStatusId(event._id)}
       onRefreshTeams={() => void actions.refreshTeams(event)}
       onRandomPick={() => void actions.randomPick(event)}
       onDelete={() => setDeletingId(event._id)}
@@ -177,6 +180,10 @@ export default function EventsList() {
       </ul>
 
       <p className="text-xs text-muted">Picks shows teams + categories each player picks.</p>
+
+      {statusEvent ? (
+        <ChangeStatusDialog event={statusEvent} onClose={() => setStatusId(null)} />
+      ) : null}
 
       {deletingEvent ? (
         <DeleteEventDialog event={deletingEvent} onClose={() => setDeletingId(null)} />

@@ -1,5 +1,6 @@
 import type { Doc, Id } from "../../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../../_generated/server";
+import { getEventCategories } from "../categories/versions";
 import { getActiveSeason } from "../events/data";
 import { normalizeEventCode } from "../events/normalize_event_code";
 import { sortCategoriesByText } from "../events/sort";
@@ -24,14 +25,14 @@ export async function getEventSubmissionData(
 
   const [teams, eventCategories, existingPick] = await Promise.all([
     getTeamsForEvent(ctx, event._id),
-    getCategoriesForEvent(ctx, event.categories),
+    getEventCategories(ctx, event),
     getExistingPickForEvent(ctx, {
       eventId: event._id,
       userId,
       eventCategoryIds: event.categories,
     }),
   ]);
-  const { selectableCategories } = splitEventCategories(eventCategories);
+  const { selectableCategories } = splitEventCategories(sortCategoriesByText(eventCategories));
 
   return {
     event: {

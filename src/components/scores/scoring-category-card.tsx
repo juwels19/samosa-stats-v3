@@ -37,6 +37,11 @@ export default function ScoringCategoryCard({
           <p className="text-sm leading-6 whitespace-pre-wrap text-muted">
             {category.scoringDescription}
           </p>
+          {category.usesOlderVersion ? (
+            <p className="text-xs text-muted">
+              This event uses version {category.version ?? 1} of the category, not the current one.
+            </p>
+          ) : null}
         </div>
         <div className="flex shrink-0 items-center gap-2">
           <WinnerSourceChip winnerSource={category.winnerSource} />

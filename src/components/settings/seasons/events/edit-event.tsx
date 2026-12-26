@@ -29,10 +29,14 @@ export default function EditEvent({
 }: EditEventProps) {
   const initialData = useMemo<EditEventModalData>(
     () => ({
+      displayName: event.displayName,
+      name: event.name,
+      startDate: event.startDate.slice(0, 10),
+      endDate: event.endDate.slice(0, 10),
       numberOfTeamPicks: event.numberOfTeamPicks.toString(),
       numberOfCategoryPicks: event.numberOfCategoryPicks.toString(),
       selectedCategoryIds: event.categories,
-      hasSubmittedPickSettings: false,
+      hasSubmittedDetails: false,
       hasSubmittedCategories: false,
     }),
     [event],

@@ -391,7 +391,7 @@ export const restartMockEvent = mutation({
     const intervalMinutes = checkInterval(args.intervalMinutes);
     const event = await getMockEventOrThrow(ctx, args.eventId);
     await cancelPendingJobs(ctx, event.mock.scheduledJobs);
-    await ctx.db.patch(event._id, { status: "UPCOMING" });
+    await ctx.db.patch(event._id, { status: "UPCOMING", categoryVersions: undefined });
     await scheduleMockFlow(ctx, event._id, intervalMinutes);
     return null;
   },

@@ -286,9 +286,25 @@ Each event's status changes on its own, from its start and end dates (`convex/li
 | Calculate winners | 9 AM, the day after the end date |
 
 - An event that is added late starts in the status its dates give. Steps that have passed do not run and send no Discord message. For a past event, select Calculate winners on the Scores page.
-- The steps are set when the event is added.
-- To stop an event's steps and keep the event, run `npx convex run --prod events:cancelScheduledSteps '{"eventId":"<id>"}'`. Then move its status with `events:setStatus`, which sends no Discord message. Status only moves forward.
+- The steps are set when the event is added. An admin can edit an event (names, dates, pick counts and categories) until its submissions open. New dates cancel the old steps and schedule new ones.
+- **Change status**, in the event's menu, sets the status by hand, forward or back. The scheduled steps stay, and a later step still runs when it moves the status forward. A post to Discord is optional. It is refused while the results are final, and an event with picks can't go back to Upcoming.
+- To stop an event's steps and keep the event, run `npx convex run --prod events:cancelScheduledSteps '{"eventId":"<id>"}'`. Then use Change status.
 - **Delete**, in the event's menu on the Events page, deletes the event with its picks and winners, and cancels its steps. It is refused while the results are final.
+
+### Category versions
+
+Each change to a category (text, scoring description or scoring setup) makes a new version. The old version is kept in `categoryVersions`. The category's id does not change, so picks and winners stay linked to it.
+
+| Event | Version it uses after a change |
+|---|---|
+| Upcoming | The new version |
+| In progress (submissions open to COMPLETE, not final) | The admin chooses with "Also change events in progress". Off at first for text, on at first for scoring |
+| Final | The version it had |
+
+- An event that keeps an older version stays on it. To move it, open Edit on the category, then Version history, then Use current.
+- "Also change events in progress" affects only the events that use the current version.
+- `events.categoryVersions` holds the older versions an event keeps. Read an event's categories with `getEventCategories` or `getEventCategory` (`convex/lib/categories/versions.ts`), never from the `categories` table directly.
+- A category can't change between global and chosen.
 
 ### Results status
 

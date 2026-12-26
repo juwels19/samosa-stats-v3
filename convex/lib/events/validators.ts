@@ -1,11 +1,7 @@
 import { v } from "convex/values";
-import { Doc, Id } from "../../_generated/dataModel";
+import type { Id } from "../../_generated/dataModel";
 import { mockEventValidator } from "../mocks/validators";
-import {
-  pointsSourceValidator,
-  scoringScriptValidator,
-  winnerSourceValidator,
-} from "../scoring/validators";
+import { categoryContentFields } from "../categories/validators";
 
 export const seasonValidator = v.object({
   _id: v.id("seasons"),
@@ -19,14 +15,11 @@ export const seasonValidator = v.object({
 export const categoryValidator = v.object({
   _id: v.id("categories"),
   _creationTime: v.number(),
-  text: v.string(),
-  scoringDescription: v.string(),
+  ...categoryContentFields,
   season: v.id("seasons"),
   isGlobal: v.boolean(),
-  winnerSource: v.optional(winnerSourceValidator),
-  valueFormula: v.optional(v.string()),
-  pointsSource: v.optional(pointsSourceValidator),
-  script: v.optional(scoringScriptValidator),
+  version: v.optional(v.number()),
+  versionSavedAt: v.optional(v.number()),
 });
 
 export const eventStatusValidator = v.union(
@@ -50,6 +43,7 @@ export const eventValidator = v.object({
   numberOfCategoryPicks: v.int64(),
   categories: v.array(v.id("categories")),
   status: eventStatusValidator,
+  categoryVersions: v.optional(v.array(v.id("categoryVersions"))),
   mock: v.optional(mockEventValidator),
 });
 
@@ -122,6 +116,10 @@ export function validateEventFields({
     throw new Error("Event dates are required.");
   }
 
+  if (endDate.slice(0, 10) < startDate.slice(0, 10)) {
+    throw new Error("The end date must be on or after the start date.");
+  }
+
   if (numberOfTeamPicks <= BigInt(0)) {
     throw new Error("Number of team picks must be greater than zero.");
   }
@@ -133,34 +131,6 @@ export function validateEventFields({
   if (categories.length === 0) {
     throw new Error("Select at least one category.");
   }
-}
-
-export function validateEventPickSettings({
-  numberOfTeamPicks,
-  numberOfCategoryPicks,
-  categories,
-}: {
-  numberOfTeamPicks: bigint;
-  numberOfCategoryPicks: bigint;
-  categories: Id<"categories">[];
-}) {
-  if (numberOfTeamPicks <= BigInt(0)) {
-    throw new Error("Number of team picks must be greater than zero.");
-  }
-
-  if (numberOfCategoryPicks <= BigInt(0)) {
-    throw new Error("Number of category picks must be greater than zero.");
-  }
-
-  if (categories.length === 0) {
-    throw new Error("Select at least one category.");
-  }
-}
-
-export function canEditPickSettingsForEvent(
-  status: Doc<"events">["status"],
-) {
-  return status === "UPCOMING" || status === "SUBMISSIONS_OPEN";
 }
 
 export const dashboardEventValidator = v.object({
@@ -176,6 +146,7 @@ export const dashboardEventValidator = v.object({
   numberOfCategoryPicks: v.int64(),
   categories: v.array(v.id("categories")),
   status: eventStatusValidator,
+  categoryVersions: v.optional(v.array(v.id("categoryVersions"))),
   mock: v.optional(mockEventValidator),
   hasSubmittedPicks: v.boolean(),
 });

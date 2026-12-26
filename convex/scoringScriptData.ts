@@ -1,7 +1,8 @@
 import { v } from "convex/values";
 
 import { internalMutation, internalQuery } from "./_generated/server";
-import { getEventCategories, getEventTeams, getResultsStatus, upsertCategoryPoints, upsertCategoryWinners } from "./lib/scoring/event_db";
+import { getEventCategories, getEventCategory } from "./lib/categories/versions";
+import { getEventTeams, getResultsStatus, upsertCategoryPoints, upsertCategoryWinners } from "./lib/scoring/event_db";
 import { getScriptSets } from "./lib/scoring/script/contract";
 import { loadScriptContext } from "./lib/scoring/script/context";
 import { scriptApiCallValidator, scriptTeamResultValidator } from "./lib/scoring/validators";
@@ -131,11 +132,12 @@ export const saveScriptResults = internalMutation({
   returns: v.null(),
   handler: async (ctx, args) => {
     // The results can become final while the scripts run.
-    if ((await getResultsStatus(ctx, args.eventId)) === "final") return null;
+    const event = await ctx.db.get(args.eventId);
+    if (event === null || (await getResultsStatus(ctx, args.eventId)) === "final") return null;
 
     for (const outcome of args.outcomes) {
       // The category's scoring can change while the scripts run.
-      const category = await ctx.db.get(outcome.categoryId);
+      const category = await getEventCategory(ctx, event, outcome.categoryId);
       const sets = category === null ? null : getScriptSets(category);
       if (sets === null) continue;
 

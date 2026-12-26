@@ -1,4 +1,7 @@
 import { format, isValid, parseISO } from "date-fns";
+import { formatInTimeZone } from "date-fns-tz";
+
+import { EVENT_TIME_ZONE } from "../../../convex/lib/events/constants";
 
 export function formatEventDate(date: string) {
   const parsedDate = parseISO(date.includes("T") ? date : `${date}T00:00:00`);
@@ -8,6 +11,11 @@ export function formatEventDate(date: string) {
   }
 
   return format(parsedDate, "EEE, MMM d, yyyy");
+}
+
+/** "Fri, Mar 5 at 12:00 PM ET". All event steps run on Eastern time. */
+export function formatEasternTime(time: number) {
+  return `${formatInTimeZone(time, EVENT_TIME_ZONE, "EEE, MMM d 'at' h:mm a")} ET`;
 }
 
 export function isEventCodeReady(eventCode: string) {

@@ -78,6 +78,22 @@ export async function scheduleEventStatusTransitions(
   return jobIds;
 }
 
+/** The status a scheduled step sets. Null for a step that sets none, for example the reminder. */
+export function getJobStatus(job: { name: string }): EventStatus | null {
+  switch (job.name.split(":").at(-1)) {
+    case "announceSubmissionsOpen":
+      return "SUBMISSIONS_OPEN";
+    case "announceSubmissionsClosed":
+      return "SUBMISSIONS_CLOSED";
+    case "announceOngoing":
+      return "ONGOING";
+    case "setStatus":
+      return "COMPLETE";
+    default:
+      return null;
+  }
+}
+
 /** The status an event has at a time, from its schedule. */
 export function getScheduledStatus(
   times: EventStatusTransitionTimestamps,

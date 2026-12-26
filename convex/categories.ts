@@ -2,7 +2,10 @@ import { v } from "convex/values";
 import { mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
 import { getCurrentUser } from "./users";
-import { categoryValidator, seasonValidator } from "./lib/events/validators";
+import { getCategoryChanges, getVersionUse } from "./lib/categories/version_rules";
+import { getEventsWithCategory, getPinnedVersions, saveCategoryVersion } from "./lib/categories/versions";
+import { categoryValidator, eventStatusValidator, seasonValidator } from "./lib/events/validators";
+import { assertResultsNotFinal } from "./lib/scoring/event_db";
 import { findUnknownFields } from "./lib/scoring/field_paths";
 import { parseGlobalValueFormula } from "./lib/scoring/global_value";
 import { checkScriptCode } from "./lib/scoring/script/contract";
@@ -149,6 +152,7 @@ export const setWinnerSource = mutation({
     pointsSource: v.optional(pointsSourceValidator),
     /** Required when the winners or the points come from a script. */
     script: v.optional(v.object({ code: v.string(), description: v.string() })),
+    applyToEventsInProgress: v.boolean(),
   },
   returns: v.null(),
   async handler(ctx, args) {
@@ -186,8 +190,15 @@ export const setWinnerSource = mutation({
       ...(args.pointsSource === undefined ? {} : { pointsSource: args.pointsSource }),
     };
 
+    const options = { applyToEventsInProgress: args.applyToEventsInProgress };
+
     if (args.winnerSource.type !== "config") {
-      await ctx.db.patch(args.categoryId, { winnerSource: { type: args.winnerSource.type }, ...patch });
+      await saveCategoryVersion(
+        ctx,
+        category,
+        { winnerSource: { type: args.winnerSource.type }, ...patch },
+        options,
+      );
       return null;
     }
 
@@ -214,10 +225,12 @@ export const setWinnerSource = mutation({
       );
     }
 
-    await ctx.db.patch(args.categoryId, {
-      winnerSource: { type: "config", config: parsed.data },
-      ...patch,
-    });
+    await saveCategoryVersion(
+      ctx,
+      category,
+      { winnerSource: { type: "config", config: parsed.data }, ...patch },
+      options,
+    );
     return null;
   },
 });
@@ -268,11 +281,17 @@ const MAX_TEXT_LENGTH = 150;
 const MAX_SCORING_LENGTH = 500;
 const MAX_BULK_CATEGORIES = 200;
 
-/** Changes a category's scoring description. Empty removes it. */
-export const updateDescription = mutation({
+/**
+ * Changes a category's name and scoring description, as a new version. Final
+ * events keep the old one. See "Category versions" in docs/scoring.md.
+ */
+export const update = mutation({
   args: {
     categoryId: v.id("categories"),
+    text: v.string(),
+    /** Empty removes it. */
     scoringDescription: v.string(),
+    applyToEventsInProgress: v.boolean(),
   },
   returns: v.null(),
   async handler(ctx, args) {
@@ -284,11 +303,111 @@ export const updateDescription = mutation({
     if (category === null) {
       throw new Error("Category not found.");
     }
+    const text = args.text.trim();
+    if (text.length === 0 || text.length > MAX_TEXT_LENGTH) {
+      throw new Error(`Category text must be 1 to ${MAX_TEXT_LENGTH} characters.`);
+    }
     const scoringDescription = args.scoringDescription.trim();
     if (scoringDescription.length > MAX_SCORING_LENGTH) {
       throw new Error(`Scoring description must be ${MAX_SCORING_LENGTH} characters or fewer.`);
     }
-    await ctx.db.patch(category._id, { scoringDescription });
+    await assertCategoryDoesNotExistForSeason(ctx, text, category.season, category._id);
+    await saveCategoryVersion(
+      ctx,
+      category,
+      { text, scoringDescription },
+      { applyToEventsInProgress: args.applyToEventsInProgress },
+    );
+    return null;
+  },
+});
+
+const versionEventValidator = v.object({
+  _id: v.id("events"),
+  displayName: v.string(),
+  status: eventStatusValidator,
+  use: v.union(v.literal("upcoming"), v.literal("inProgress"), v.literal("final")),
+});
+
+/** Every version of a category, newest first, with the events that use each one. */
+export const getVersions = query({
+  args: { categoryId: v.id("categories") },
+  returns: v.array(
+    v.object({
+      version: v.number(),
+      isCurrent: v.boolean(),
+      savedAt: v.number(),
+      text: v.string(),
+      scoringDescription: v.string(),
+      /** What changed from the version before it. Empty for the first version. */
+      changes: v.array(v.union(v.literal("text"), v.literal("description"), v.literal("scoring"))),
+      events: v.array(versionEventValidator),
+    }),
+  ),
+  handler: async (ctx, args) => {
+    const currentUser = await getCurrentUser(ctx);
+    if (!currentUser?.isAdmin) {
+      throw new Error("Only admins can view category versions.");
+    }
+    const category = await ctx.db.get(args.categoryId);
+    if (category === null) {
+      throw new Error("Category not found.");
+    }
+    const [saved, uses] = await Promise.all([
+      ctx.db
+        .query("categoryVersions")
+        .withIndex("byCategory", (q) => q.eq("category", category._id))
+        .collect(),
+      getEventsWithCategory(ctx, category),
+    ]);
+    const current = {
+      ...category,
+      version: category.version ?? 1,
+      savedAt: category.versionSavedAt ?? category._creationTime,
+    };
+    const versions = [...saved.toSorted((a, b) => a.version - b.version), current];
+    return versions
+      .map((row, index) => ({
+        version: row.version,
+        isCurrent: row === current,
+        savedAt: row.savedAt,
+        text: row.text,
+        scoringDescription: row.scoringDescription,
+        changes: index === 0 ? [] : getCategoryChanges(versions[index - 1], row),
+        events: uses
+          .filter(({ pinnedVersion }) => (pinnedVersion?.version ?? current.version) === row.version)
+          .toSorted((a, b) => a.event.startDate.localeCompare(b.event.startDate))
+          .map(({ event, isFinal }) => ({
+            _id: event._id,
+            displayName: event.displayName,
+            status: event.status,
+            use: getVersionUse({ status: event.status, isFinal }),
+          })),
+      }))
+      .toReversed();
+  },
+});
+
+/** Moves an event from an older version of a category to the current one. */
+export const moveEventToCurrentVersion = mutation({
+  args: { categoryId: v.id("categories"), eventId: v.id("events") },
+  returns: v.null(),
+  async handler(ctx, args) {
+    const currentUser = await getCurrentUser(ctx);
+    if (!currentUser?.isAdmin) {
+      throw new Error("Only admins can change categories.");
+    }
+    const event = await ctx.db.get(args.eventId);
+    if (event === null) {
+      throw new Error("Event not found.");
+    }
+    await assertResultsNotFinal(ctx, event._id);
+    const pinned = (await getPinnedVersions(ctx, event)).get(args.categoryId);
+    if (pinned !== undefined) {
+      await ctx.db.patch(event._id, {
+        categoryVersions: (event.categoryVersions ?? []).filter((id) => id !== pinned._id),
+      });
+    }
     return null;
   },
 });
@@ -373,14 +492,16 @@ async function assertCategoryDoesNotExistForSeason(
   ctx: MutationCtx,
   text: string,
   seasonId: Id<"seasons">,
+  /** The category that is renamed, so it does not match itself. */
+  exceptId?: Id<"categories">,
 ) {
   const existingCategories = await ctx.db
     .query("categories")
     .withIndex("bySeason", (q) => q.eq("season", seasonId))
     .collect();
 
-  if (hasCategoryWithText(existingCategories, text)) {
-    throw new Error(`Category "${text}" already exists for the active season.`);
+  if (hasCategoryWithText(existingCategories.filter((row) => row._id !== exceptId), text)) {
+    throw new Error(`Category "${text}" already exists for the season.`);
   }
 }
 

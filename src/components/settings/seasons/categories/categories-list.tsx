@@ -11,7 +11,7 @@ import SettingsPageHeader from "@/components/settings/common/settings-page-heade
 import { api } from "../../../../../convex/_generated/api";
 import CategoriesEmptyState from "./categories-empty";
 import CreateCategory from "./create-category";
-import EditCategoryDescription from "./edit-category-description";
+import EditCategory from "./edit-category";
 import ImportCategories from "./import-categories";
 import WinnerSourceChip from "./scoring/winner-source-chip";
 
@@ -167,11 +167,7 @@ export default function CategoriesList() {
               <div className="mt-auto flex items-center justify-between gap-3 pt-1">
                 <WinnerSourceChip winnerSource={category.winnerSource} />
                 <div className="flex items-center gap-2">
-                  <EditCategoryDescription
-                    categoryId={category._id}
-                    categoryText={category.text}
-                    scoringDescription={category.scoringDescription}
-                  />
+                  <EditCategory category={category} />
                   <Link
                     href={`/settings/seasons/categories/${category._id}`}
                     className={buttonVariants({ size: "sm", variant: "secondary" })}

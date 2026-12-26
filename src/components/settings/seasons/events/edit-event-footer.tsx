@@ -8,7 +8,7 @@ import { useState } from "react";
 import { api } from "../../../../../convex/_generated/api";
 import type { Doc } from "../../../../../convex/_generated/dataModel";
 import {
-  editEventPickSettingsSchema,
+  editEventDetailsSchema,
   type EditEventModalData,
 } from "@/components/events/constants";
 
@@ -29,17 +29,17 @@ export default function EditEventFooter({
     updateData,
   } = useMultiStepModal<EditEventModalData>();
   const [isSaving, setIsSaving] = useState(false);
-  const updatePickSettings = useMutation(api.events.updatePickSettings);
-  const canContinueFromPickSettings =
-    editEventPickSettingsSchema.safeParse(data).success;
+  const updateEvent = useMutation(api.events.update);
+  const canContinueFromDetails =
+    editEventDetailsSchema.safeParse(data).success;
   const canContinueFromCategories = data.selectedCategoryIds.length > 0;
-  const canSave = canContinueFromPickSettings && canContinueFromCategories;
+  const canSave = canContinueFromDetails && canContinueFromCategories;
 
   const handleContinue = () => {
     if (currentStepIndex === 0) {
-      updateData({ hasSubmittedPickSettings: true });
+      updateData({ hasSubmittedDetails: true });
 
-      if (!canContinueFromPickSettings) {
+      if (!canContinueFromDetails) {
         return;
       }
     }
@@ -57,7 +57,7 @@ export default function EditEventFooter({
 
   const handleSave = async () => {
     updateData({
-      hasSubmittedPickSettings: true,
+      hasSubmittedDetails: true,
       hasSubmittedCategories: true,
     });
 
@@ -68,14 +68,18 @@ export default function EditEventFooter({
     setIsSaving(true);
 
     try {
-      await updatePickSettings({
+      await updateEvent({
         eventId: event._id,
+        displayName: data.displayName,
+        name: data.name,
+        startDate: data.startDate,
+        endDate: data.endDate,
         numberOfTeamPicks: BigInt(data.numberOfTeamPicks),
         numberOfCategoryPicks: BigInt(data.numberOfCategoryPicks),
         categories: data.selectedCategoryIds,
       });
       toast.success("Event updated", {
-        description: `${event.displayName} pick settings have been saved.`,
+        description: `${data.displayName.trim()} is saved.`,
       });
       onOpenChange(false);
     } catch (error) {

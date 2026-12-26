@@ -50,14 +50,23 @@ export const createEventDetailsSchema = z.object({
     .regex(/^[1-9]\d*$/, "Enter a positive whole number."),
 });
 
-export const editEventPickSettingsSchema = z.object({
-  numberOfTeamPicks: z
-    .string()
-    .regex(/^[1-9]\d*$/, "Enter a positive whole number."),
-  numberOfCategoryPicks: z
-    .string()
-    .regex(/^[1-9]\d*$/, "Enter a positive whole number."),
+/** The pick counts, when they are set for many events at once. */
+export const eventPickCountsSchema = createEventDetailsSchema.pick({
+  numberOfTeamPicks: true,
+  numberOfCategoryPicks: true,
 });
+
+export const editEventDetailsSchema = createEventDetailsSchema
+  .omit({ eventCode: true })
+  .extend({
+    name: z.string().trim().min(1, "Enter the official name."),
+    startDate: z.iso.date("Enter a start date."),
+    endDate: z.iso.date("Enter an end date."),
+  })
+  .refine((data) => data.endDate >= data.startDate, {
+    path: ["endDate"],
+    message: "The end date must be on or after the start date.",
+  });
 
 export type CreateEventModalData = z.infer<typeof createEventDetailsSchema> & {
   loadedEvent: LoadedFrcEvent | null;
@@ -66,9 +75,9 @@ export type CreateEventModalData = z.infer<typeof createEventDetailsSchema> & {
   hasSubmittedCategories: boolean;
 };
 
-export type EditEventModalData = z.infer<typeof editEventPickSettingsSchema> & {
+export type EditEventModalData = z.infer<typeof editEventDetailsSchema> & {
   selectedCategoryIds: Id<"categories">[];
-  hasSubmittedPickSettings: boolean;
+  hasSubmittedDetails: boolean;
   hasSubmittedCategories: boolean;
 };
 
