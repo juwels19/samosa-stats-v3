@@ -25,15 +25,18 @@ export function isJobForEvent(args: readonly unknown[], eventId: Id<"events">) {
   );
 }
 
-/** Cancels the event's scheduled steps that have not run. */
-async function cancelEventJobs(ctx: MutationCtx, eventId: Id<"events">) {
+/** Cancels the event's scheduled steps that have not run. Returns how many. */
+export async function cancelEventJobs(ctx: MutationCtx, eventId: Id<"events">) {
   // Convex deletes old jobs by itself, so this table stays small.
   const jobs = await ctx.db.system.query("_scheduled_functions").collect();
+  let cancelledCount = 0;
   for (const job of jobs) {
     if (job.state.kind === "pending" && isJobForEvent(job.args, eventId)) {
       await ctx.scheduler.cancel(job._id);
+      cancelledCount += 1;
     }
   }
+  return cancelledCount;
 }
 
 /**

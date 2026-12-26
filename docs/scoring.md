@@ -287,6 +287,7 @@ Each event's status changes on its own, from its start and end dates (`convex/li
 
 - An event that is added late starts in the status its dates give. Steps that have passed do not run and send no Discord message. For a past event, select Calculate winners on the Scores page.
 - The steps are set when the event is added.
+- To stop an event's steps and keep the event, run `npx convex run --prod events:cancelScheduledSteps '{"eventId":"<id>"}'`. Then move its status with `events:setStatus`, which sends no Discord message. Status only moves forward.
 - **Delete**, in the event's menu on the Events page, deletes the event with its picks and winners, and cancels its steps. It is refused while the results are final.
 
 ### Results status

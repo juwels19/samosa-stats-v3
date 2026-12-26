@@ -26,7 +26,7 @@ import {
   getActiveSeason,
   getTeamSyncDetailsForEvent,
 } from "./lib/events/data";
-import { deleteEventWithData } from "./lib/events/delete_event";
+import { cancelEventJobs, deleteEventWithData } from "./lib/events/delete_event";
 import { normalizeEventCode } from "./lib/events/normalize_event_code";
 import {
   CLOSE_STEP_INDEX,
@@ -285,6 +285,18 @@ export const deleteEvent = mutation({
 
     await deleteEventWithData(ctx, args.eventId);
     return null;
+  },
+});
+
+/**
+ * Cancels an event's scheduled steps and keeps the event. Run it from the CLI.
+ * After this, the event's status changes only when you run `setStatus`.
+ */
+export const cancelScheduledSteps = internalMutation({
+  args: { eventId: v.id("events") },
+  returns: v.object({ cancelledCount: v.number() }),
+  async handler(ctx, args) {
+    return { cancelledCount: await cancelEventJobs(ctx, args.eventId) };
   },
 });
 
