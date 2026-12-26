@@ -16,6 +16,7 @@ import type * as http from "../http.js";
 import type * as lib_ai_settings from "../lib/ai_settings.js";
 import type * as lib_events_constants from "../lib/events/constants.js";
 import type * as lib_events_data from "../lib/events/data.js";
+import type * as lib_events_delete_event from "../lib/events/delete_event.js";
 import type * as lib_events_discord from "../lib/events/discord.js";
 import type * as lib_events_normalize_event_code from "../lib/events/normalize_event_code.js";
 import type * as lib_events_scheduling from "../lib/events/scheduling.js";
@@ -90,6 +91,7 @@ declare const fullApi: ApiFromModules<{
   "lib/ai_settings": typeof lib_ai_settings;
   "lib/events/constants": typeof lib_events_constants;
   "lib/events/data": typeof lib_events_data;
+  "lib/events/delete_event": typeof lib_events_delete_event;
   "lib/events/discord": typeof lib_events_discord;
   "lib/events/normalize_event_code": typeof lib_events_normalize_event_code;
   "lib/events/scheduling": typeof lib_events_scheduling;

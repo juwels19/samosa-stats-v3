@@ -1,7 +1,7 @@
 "use client";
 
 import { Button, Dropdown, Label } from "@heroui/react";
-import { EllipsisIcon, PencilIcon, RefreshCwIcon, ShuffleIcon } from "lucide-react";
+import { EllipsisIcon, PencilIcon, RefreshCwIcon, ShuffleIcon, Trash2Icon } from "lucide-react";
 import type { Doc } from "../../../../../convex/_generated/dataModel";
 import { canEditPickSettingsForEvent } from "@/components/events/can-edit-pick-settings-for-event";
 
@@ -11,12 +11,14 @@ export default function EventRowMenu({
   onEdit,
   onRefreshTeams,
   onRandomPick,
+  onDelete,
 }: {
   event: Doc<"events">;
   isPending: boolean;
   onEdit: () => void;
   onRefreshTeams: () => void;
   onRandomPick: () => void;
+  onDelete: () => void;
 }) {
   const editable = canEditPickSettingsForEvent(event.status);
 
@@ -39,6 +41,7 @@ export default function EventRowMenu({
             if (key === "edit") onEdit();
             if (key === "refresh") onRefreshTeams();
             if (key === "random") onRandomPick();
+            if (key === "delete") onDelete();
           }}
         >
           <Dropdown.Item id="edit" textValue="Edit">
@@ -52,6 +55,10 @@ export default function EventRowMenu({
           <Dropdown.Item id="random" textValue="Random pick">
             <ShuffleIcon className="size-4 shrink-0 text-muted" aria-hidden />
             <Label>Random pick</Label>
+          </Dropdown.Item>
+          <Dropdown.Item id="delete" textValue="Delete" variant="danger">
+            <Trash2Icon className="size-4 shrink-0" aria-hidden />
+            <Label>Delete</Label>
           </Dropdown.Item>
         </Dropdown.Menu>
       </Dropdown.Popover>

@@ -272,6 +272,23 @@ Each winning submission gets `value(g)` one time, not one time for each team. Th
 
 There is no fixed least unique deduction. A season with no least unique category gives none. Scores saved by Finalize before this change keep their `leastUnique` line items.
 
+### Event schedule
+
+Each event's status changes on its own, from its start and end dates (`convex/lib/events/scheduling.ts`). All times are Eastern.
+
+| Step | When |
+|---|---|
+| Submissions open | 10 AM, 7 days before the start date |
+| Pick reminder | 10 AM, the day before the start date |
+| Submissions close | 9 AM, the day after the start date |
+| Event starts (ONGOING) | 12 PM, the day after the start date |
+| COMPLETE | 10 PM on the end date |
+| Calculate winners | 9 AM, the day after the end date |
+
+- An event that is added late starts in the status its dates give. Steps that have passed do not run and send no Discord message. For a past event, select Calculate winners on the Scores page.
+- The steps are set when the event is added.
+- **Delete**, in the event's menu on the Events page, deletes the event with its picks and winners, and cancels its steps. It is refused while the results are final.
+
 ### Results status
 
 Event results are **draft** until an admin finalizes them on the event's Scores page (`convex/results.ts`).

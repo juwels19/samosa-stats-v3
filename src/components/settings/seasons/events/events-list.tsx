@@ -10,6 +10,7 @@ import { api } from "../../../../../convex/_generated/api";
 import type { Id } from "../../../../../convex/_generated/dataModel";
 import CreateEvent from "./create-event";
 import ImportSeasonEvents from "./import-season-events";
+import DeleteEventDialog from "./delete-event-dialog";
 import EditEvent from "./edit-event";
 import EventRowMenu from "./event-row-menu";
 import EventStatusDot from "./event-status-dot";
@@ -25,9 +26,12 @@ export default function EventsList() {
   const actions = useEventActions(eventData?.activeSeason?.year ?? null);
   const [editingId, setEditingId] = useState<Id<"events"> | null>(null);
 
+  const [deletingId, setDeletingId] = useState<Id<"events"> | null>(null);
+
   const events = eventData?.events ?? [];
   const players = eventData?.approvedPlayerCount;
   const editingEvent = events.find((event) => event._id === editingId) ?? null;
+  const deletingEvent = events.find((event) => event._id === deletingId) ?? null;
 
   const header = (
     <SettingsPageHeader
@@ -86,6 +90,7 @@ export default function EventsList() {
       onEdit={() => setEditingId(event._id)}
       onRefreshTeams={() => void actions.refreshTeams(event)}
       onRandomPick={() => void actions.randomPick(event)}
+      onDelete={() => setDeletingId(event._id)}
     />
   );
 
@@ -172,6 +177,10 @@ export default function EventsList() {
       </ul>
 
       <p className="text-xs text-muted">Picks shows teams + categories each player picks.</p>
+
+      {deletingEvent ? (
+        <DeleteEventDialog event={deletingEvent} onClose={() => setDeletingId(null)} />
+      ) : null}
 
       {editingEvent ? (
         <EditEvent

@@ -58,6 +58,7 @@ export const adminEventValidator = v.object({
   ...eventValidator.fields,
   teamCount: v.optional(v.number()),
   pickCount: v.optional(v.number()),
+  hasFinalResults: v.optional(v.boolean()),
 });
 
 export const eventStatusNotificationValidator = v.object({

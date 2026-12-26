@@ -1,6 +1,5 @@
 import {
   addDays,
-  addYears,
   format,
   isValid,
   parseISO,
@@ -10,61 +9,85 @@ import { fromZonedTime } from "date-fns-tz";
 import { internal } from "../../_generated/api";
 import type { Id } from "../../_generated/dataModel";
 import type { MutationCtx } from "../../_generated/server";
-import {
-  STATUS_SCHEDULE_OFFSET_YEARS,
-  EVENT_TIME_ZONE,
-} from "./constants";
-import type { EventStatusTransitionTimestamps } from "./types";
+import { EVENT_TIME_ZONE } from "./constants";
+import type { EventStatus, EventStatusTransitionTimestamps } from "./types";
 
 /** The position of the close step in the ids that the scheduler returns. */
 export const CLOSE_STEP_INDEX = 2;
 
-/** Schedules each status change. Returns the scheduled function ids, in step order. */
+/**
+ * Schedules each status change. Returns the scheduled function ids, in step
+ * order. Steps before `after` are left out, so an event that is added late
+ * does not run its old steps or send their Discord messages.
+ */
 export async function scheduleEventStatusTransitions(
   ctx: MutationCtx,
   {
     eventId,
-    transitionTimestamps,
+    transitionTimestamps: times,
+    after = -Infinity,
   }: {
     eventId: Id<"events">;
     transitionTimestamps: EventStatusTransitionTimestamps;
+    after?: number;
   },
 ): Promise<Id<"_scheduled_functions">[]> {
-  return [
-    await ctx.scheduler.runAt(
-      transitionTimestamps.submissionsOpen,
-      internal.events.announceSubmissionsOpen,
-      { eventId },
-    ),
-    await ctx.scheduler.runAt(
-      transitionTimestamps.pickSubmissionReminder,
-      internal.events.sendPickSubmissionReminder,
-      { eventId },
-    ),
-    await ctx.scheduler.runAt(
-      transitionTimestamps.submissionsClosed,
-      internal.events.announceSubmissionsClosed,
-      { eventId },
-    ),
-    await ctx.scheduler.runAt(
-      transitionTimestamps.ongoing,
-      internal.events.announceOngoing,
-      { eventId },
-    ),
-    await ctx.scheduler.runAt(
-      transitionTimestamps.complete,
-      internal.events.setStatus,
-      {
-        eventId,
-        status: "COMPLETE",
-      },
-    ),
-    await ctx.scheduler.runAt(
-      transitionTimestamps.calculateScores,
-      internal.scoring.autoCalculateEventWinners,
-      { eventId },
-    ),
+  const { scheduler } = ctx;
+  const steps = [
+    {
+      at: times.submissionsOpen,
+      run: () =>
+        scheduler.runAt(times.submissionsOpen, internal.events.announceSubmissionsOpen, { eventId }),
+    },
+    {
+      at: times.pickSubmissionReminder,
+      run: () =>
+        scheduler.runAt(times.pickSubmissionReminder, internal.events.sendPickSubmissionReminder, {
+          eventId,
+        }),
+    },
+    {
+      at: times.submissionsClosed,
+      run: () =>
+        scheduler.runAt(times.submissionsClosed, internal.events.announceSubmissionsClosed, {
+          eventId,
+        }),
+    },
+    {
+      at: times.ongoing,
+      run: () => scheduler.runAt(times.ongoing, internal.events.announceOngoing, { eventId }),
+    },
+    {
+      at: times.complete,
+      run: () =>
+        scheduler.runAt(times.complete, internal.events.setStatus, { eventId, status: "COMPLETE" }),
+    },
+    {
+      at: times.calculateScores,
+      run: () =>
+        scheduler.runAt(times.calculateScores, internal.scoring.autoCalculateEventWinners, {
+          eventId,
+        }),
+    },
   ];
+
+  const jobIds: Id<"_scheduled_functions">[] = [];
+  for (const step of steps) {
+    if (step.at > after) jobIds.push(await step.run());
+  }
+  return jobIds;
+}
+
+/** The status an event has at a time, from its schedule. */
+export function getScheduledStatus(
+  times: EventStatusTransitionTimestamps,
+  now: number,
+): EventStatus {
+  if (now >= times.complete) return "COMPLETE";
+  if (now >= times.ongoing) return "ONGOING";
+  if (now >= times.submissionsClosed) return "SUBMISSIONS_CLOSED";
+  if (now >= times.submissionsOpen) return "SUBMISSIONS_OPEN";
+  return "UPCOMING";
 }
 
 export function getEventStatusTransitionTimestamps({
@@ -102,8 +125,7 @@ function parseEventDate(date: string, label: string) {
 }
 
 function zonedDateTimeToTimestamp(date: Date, hour: number, minute: number) {
-  const offsetDate = addYears(date, STATUS_SCHEDULE_OFFSET_YEARS);
-  const zonedDateTime = `${format(offsetDate, "yyyy-MM-dd")}T${formatTimePart(
+  const zonedDateTime = `${format(date, "yyyy-MM-dd")}T${formatTimePart(
     hour,
   )}:${formatTimePart(minute)}:00`;
 

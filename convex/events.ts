@@ -26,10 +26,12 @@ import {
   getActiveSeason,
   getTeamSyncDetailsForEvent,
 } from "./lib/events/data";
+import { deleteEventWithData } from "./lib/events/delete_event";
 import { normalizeEventCode } from "./lib/events/normalize_event_code";
 import {
   CLOSE_STEP_INDEX,
   getEventStatusTransitionTimestamps,
+  getScheduledStatus,
   scheduleEventStatusTransitions,
 } from "./lib/events/scheduling";
 import {
@@ -55,6 +57,7 @@ import {
   validateEventPickSettings,
   canEditPickSettingsForEvent,
 } from "./lib/events/validators";
+import { getResultsStatus } from "./lib/scoring/event_db";
 import { getCurrentUser } from "./users";
 import { getTeamsForYearAndCode } from "../src/lib/fetch/frc-events";
 
@@ -105,7 +108,7 @@ export const list = query({
       ),
       events: await Promise.all(
         sortEventsByStartDate(events).map(async (event) => {
-          const [eventTeams, picks] = await Promise.all([
+          const [eventTeams, picks, resultsStatus] = await Promise.all([
             ctx.db
               .query("eventTeams")
               .withIndex("byEvent", (q) => q.eq("event", event._id))
@@ -114,8 +117,14 @@ export const list = query({
               .query("picks")
               .withIndex("byEvent", (q) => q.eq("event", event._id))
               .collect(),
+            getResultsStatus(ctx, event._id),
           ]);
-          return { ...event, teamCount: eventTeams.length, pickCount: picks.length };
+          return {
+            ...event,
+            teamCount: eventTeams.length,
+            pickCount: picks.length,
+            hasFinalResults: resultsStatus === "final",
+          };
         }),
       ),
       approvedPlayerCount: (await ctx.db.query("users").collect()).filter(
@@ -229,6 +238,7 @@ export const create = mutation({
       startDate,
       endDate,
     });
+    const now = Date.now();
     const eventId = await ctx.db.insert("events", {
       name,
       displayName,
@@ -239,16 +249,42 @@ export const create = mutation({
       numberOfTeamPicks: args.numberOfTeamPicks,
       numberOfCategoryPicks: args.numberOfCategoryPicks,
       categories: args.categories,
-      status: "UPCOMING",
+      status: getScheduledStatus(transitionTimestamps, now),
     });
 
     await scheduleEventStatusTransitions(ctx, {
       eventId,
       transitionTimestamps,
+      after: now,
     });
     await syncEventTeams(ctx, eventId, args.teams);
 
     return eventId;
+  },
+});
+
+/**
+ * Deletes an event with its scheduled steps, picks, winners and draft results.
+ * Refused while the results are final, because they count on the leaderboard.
+ */
+export const deleteEvent = mutation({
+  args: { eventId: v.id("events") },
+  returns: v.null(),
+  async handler(ctx, args) {
+    const currentUser = await getCurrentUser(ctx);
+
+    if (!currentUser?.isAdmin) {
+      throw new Error("Only admins can delete events.");
+    }
+    if ((await ctx.db.get(args.eventId)) === null) {
+      throw new Error("Event not found.");
+    }
+    if ((await getResultsStatus(ctx, args.eventId)) === "final") {
+      throw new Error("The results are final. Reopen them before you delete the event.");
+    }
+
+    await deleteEventWithData(ctx, args.eventId);
+    return null;
   },
 });
 

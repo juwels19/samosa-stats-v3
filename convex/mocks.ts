@@ -6,6 +6,7 @@ import type { Doc, Id } from "./_generated/dataModel";
 import { mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
 import { EVENT_TIME_ZONE } from "./lib/events/constants";
 import { getActiveSeason } from "./lib/events/data";
+import { deleteEventWithData, deletePicks } from "./lib/events/delete_event";
 import { scheduleEventStatusTransitions } from "./lib/events/scheduling";
 import { sortEventsByStartDate } from "./lib/events/sort";
 import { eventStatusValidator } from "./lib/events/validators";
@@ -241,20 +242,6 @@ export const addMockPicks = mutation({
   },
 });
 
-async function deletePicks(ctx: MutationCtx, picks: Doc<"picks">[]) {
-  for (const pick of picks) {
-    await replacePickSelections(ctx, { pickId: pick._id, teamIds: [], categoryIds: [] });
-    const adjustments = await ctx.db
-      .query("scoreAdjustments")
-      .withIndex("byPick", (q) => q.eq("pick", pick._id))
-      .collect();
-    for (const adjustment of adjustments) {
-      await ctx.db.delete(adjustment._id);
-    }
-    await ctx.db.delete(pick._id);
-  }
-}
-
 export const clearMockPicks = mutation({
   args: { eventId: v.id("events") },
   returns: v.object({ removed: v.number() }),
@@ -429,22 +416,7 @@ export const deleteMockEvent = mutation({
   handler: async (ctx, args) => {
     await requireMockAdmin(ctx);
     const event = await getMockEventOrThrow(ctx, args.eventId);
-    await cancelPendingJobs(ctx, event.mock.scheduledJobs);
-
-    const [teams, picks, winners, points, results, scores, adjustments] = await Promise.all([
-      ctx.db.query("eventTeams").withIndex("byEvent", (q) => q.eq("event", event._id)).collect(),
-      ctx.db.query("picks").withIndex("byEvent", (q) => q.eq("event", event._id)).collect(),
-      ctx.db.query("categoryWinners").withIndex("byEvent", (q) => q.eq("event", event._id)).collect(),
-      ctx.db.query("categoryPoints").withIndex("byEvent", (q) => q.eq("event", event._id)).collect(),
-      ctx.db.query("eventResults").withIndex("byEvent", (q) => q.eq("event", event._id)).collect(),
-      ctx.db.query("eventScores").withIndex("byEvent", (q) => q.eq("event", event._id)).collect(),
-      ctx.db.query("scoreAdjustments").withIndex("byEvent", (q) => q.eq("event", event._id)).collect(),
-    ]);
-    await deletePicks(ctx, picks);
-    for (const row of [...teams, ...winners, ...points, ...results, ...scores, ...adjustments]) {
-      await ctx.db.delete(row._id);
-    }
-    await ctx.db.delete(event._id);
+    await deleteEventWithData(ctx, event._id);
     return null;
   },
 });
