@@ -29,7 +29,7 @@ export default function PicksSubmissionForm({
   data: PickSubmissionData;
 }) {
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [openDialog, setOpenDialog] = useState<"manual" | "random" | null>(null);
+  const [openDialog, setOpenDialog] = useState<"manual" | "random" | "randomSaved" | null>(null);
   const submitPicks = useMutation(api.picks.submit);
   const submitRandomPick = useMutation(api.picks.submitRandom);
   const numberOfTeamPicks = Number(data.event.numberOfTeamPicks);
@@ -44,6 +44,12 @@ export default function PicksSubmissionForm({
     categories: data.categories,
     selectedTeamIds: picksSelection.selectedTeamIds,
     selectedCategoryIds: picksSelection.selectedCategoryIds,
+  });
+  const savedPicks = getSelectedPickItems({
+    teams: data.teams,
+    categories: data.categories,
+    selectedTeamIds: data.existingPick?.selectedTeamIds ?? [],
+    selectedCategoryIds: data.existingPick?.selectedCategoryIds ?? [],
   });
   const fieldsDisabled = !data.canSubmitManual;
   // After submissions close, a player with no picks can still name a random pick.
@@ -72,8 +78,13 @@ export default function PicksSubmissionForm({
           displayName: picksSelection.displayName,
         });
       }
-      setOpenDialog(null);
-      toast.success(kind === "random" ? "Random pick saved." : "Picks saved.");
+      if (kind === "random") {
+        // Stay open and show what the server chose.
+        setOpenDialog("randomSaved");
+      } else {
+        setOpenDialog(null);
+        toast.success("Picks saved.");
+      }
     } catch (error) {
       toast.danger(
         error instanceof Error ? error.message : "Could not save picks.",
@@ -175,11 +186,16 @@ export default function PicksSubmissionForm({
         onConfirm={() => save("manual")}
       />
       <RandomPickDialog
-        open={openDialog === "random"}
-        onOpenChange={(open) => setOpenDialog(open ? "random" : null)}
+        step={
+          openDialog === "random" ? "confirm" : openDialog === "randomSaved" ? "saved" : null
+        }
+        onClose={() => setOpenDialog(null)}
         teamCount={numberOfTeamPicks}
         categoryCount={numberOfCategoryPicks}
         replacesPicks={data.existingPick !== null}
+        savedTeams={savedPicks.selectedTeams}
+        savedCategories={savedPicks.selectedCategories}
+        savedDisplayName={data.existingPick?.displayName ?? ""}
         isSubmitting={isSubmitting}
         onConfirm={() => void save("random")}
       />

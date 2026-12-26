@@ -66,6 +66,7 @@ export default function PicksActionBar({
           </Button>
           <Button
             size="lg"
+            className="w-full sm:w-auto"
             isDisabled={!canReview || isSubmitting}
             onPress={onReview}
           >

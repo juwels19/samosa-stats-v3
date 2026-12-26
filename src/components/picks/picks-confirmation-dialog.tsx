@@ -41,17 +41,18 @@ export default function PicksConfirmationDialog({
               Check your picks before you submit.
             </p>
           </Modal.Header>
-          <Modal.Body className="flex flex-col gap-4">
+          <Modal.Body className="flex flex-col gap-4 pt-2">
             <PicksSummaryContent
               selectedTeams={selectedTeams}
               selectedCategories={selectedCategories}
               displayName={displayName}
             />
           </Modal.Body>
-          <Modal.Footer className="grid grid-cols-2 gap-2 sm:flex">
+          <Modal.Footer className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             <Button
               variant="secondary"
               size="lg"
+              className="w-full sm:w-auto"
               isDisabled={isSubmitting}
               onPress={() => onOpenChange(false)}
             >
@@ -59,6 +60,7 @@ export default function PicksConfirmationDialog({
             </Button>
             <Button
               size="lg"
+              className="w-full sm:w-auto"
               isPending={isSubmitting}
               onPress={() => void onConfirm()}
             >
