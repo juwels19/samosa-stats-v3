@@ -59,6 +59,11 @@ export async function scheduleEventStatusTransitions(
         status: "COMPLETE",
       },
     ),
+    await ctx.scheduler.runAt(
+      transitionTimestamps.calculateScores,
+      internal.scoring.autoCalculateEventWinners,
+      { eventId },
+    ),
   ];
 }
 
@@ -74,6 +79,7 @@ export function getEventStatusTransitionTimestamps({
   const weekBeforeStartDate = subDays(startDateOnly, 7);
   const dayBeforeStartDate = subDays(startDateOnly, 1);
   const dayAfterStartDate = addDays(startDateOnly, 1);
+  const dayAfterEndDate = addDays(endDateOnly, 1);
 
   return {
     submissionsOpen: zonedDateTimeToTimestamp(weekBeforeStartDate, 10, 0),
@@ -81,6 +87,7 @@ export function getEventStatusTransitionTimestamps({
     submissionsClosed: zonedDateTimeToTimestamp(dayAfterStartDate, 9, 0),
     ongoing: zonedDateTimeToTimestamp(dayAfterStartDate, 12, 0),
     complete: zonedDateTimeToTimestamp(endDateOnly, 22, 0),
+    calculateScores: zonedDateTimeToTimestamp(dayAfterEndDate, 9, 0),
   };
 }
 

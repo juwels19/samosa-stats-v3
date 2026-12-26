@@ -10,7 +10,9 @@ export type ScoreLineItem<CategoryId extends string> =
   | { type: "category"; category: CategoryId; team: number; amount: number }
   | { type: "award"; team: number; amount: number }
   /** The submission is the least unique, and `category` uses the least unique rule. */
-  | { type: "leastUnique"; category?: CategoryId; amount: number };
+  | { type: "leastUnique"; category?: CategoryId; amount: number }
+  /** An admin's change to the score. */
+  | { type: "adjustment"; amount: number };
 
 export type SubmissionScore<SubmissionId extends string, CategoryId extends string> = {
   submission: SubmissionId;
@@ -36,6 +38,7 @@ export function calculateEventScores<SubmissionId extends string, CategoryId ext
   globalPoints = new Map(),
   leastUniqueCategoryIds = [],
   teamPoints = new Map(),
+  adjustments = new Map(),
 }: {
   /** All categories offered at the event, global ones included. */
   categoryIds: readonly CategoryId[];
@@ -54,6 +57,8 @@ export function calculateEventScores<SubmissionId extends string, CategoryId ext
   leastUniqueCategoryIds?: readonly CategoryId[];
   /** Global categories whose points an admin sets for each team. A team with no points gives 0. */
   teamPoints?: ReadonlyMap<CategoryId, ReadonlyMap<number, number>>;
+  /** An admin's change to each submission's score. Added last. */
+  adjustments?: ReadonlyMap<SubmissionId, number>;
 }): EventScores<SubmissionId, CategoryId> {
   const { values, topCatValue } = getCategoryValues({ categoryIds, submissions, globalPoints });
   const globalIds = categoryIds.filter((categoryId) => globalPoints.has(categoryId));
@@ -107,7 +112,12 @@ export function calculateEventScores<SubmissionId extends string, CategoryId ext
 
   return {
     scores: scores.map(({ submission, uniqueness, lineItems }) => {
-      const items = leastUniqueSet.has(submission) ? [...lineItems, ...leastUniqueItems] : lineItems;
+      const adjustment = adjustments.get(submission) ?? 0;
+      const items: ScoreLineItem<CategoryId>[] = [
+        ...lineItems,
+        ...(leastUniqueSet.has(submission) ? leastUniqueItems : []),
+        ...(adjustment === 0 ? [] : [{ type: "adjustment" as const, amount: adjustment }]),
+      ];
       return {
         submission,
         uniqueness,

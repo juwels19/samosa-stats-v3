@@ -13,6 +13,7 @@ export const discordMessageKindValidator = v.union(
   v.literal("PICK_REMINDER"),
   v.literal("SUBMISSIONS_CLOSED"),
   v.literal("ONGOING"),
+  v.literal("RESULTS_FINAL"),
 );
 
 export const discordMessageFields = {

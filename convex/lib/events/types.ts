@@ -13,6 +13,8 @@ export type EventStatusTransitionTimestamps = {
   submissionsClosed: number;
   ongoing: number;
   complete: number;
+  /** Calculate winners runs on its own. Scores are never finalized on their own. */
+  calculateScores: number;
 };
 
 export type EventStatusNotification = {

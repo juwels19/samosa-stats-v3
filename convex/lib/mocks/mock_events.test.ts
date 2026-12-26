@@ -15,6 +15,7 @@ describe("getMockTransitionTimestamps", () => {
       submissionsClosed: now + 360_000,
       ongoing: now + 480_000,
       complete: now + 600_000,
+      calculateScores: now + 720_000,
     });
   });
 });

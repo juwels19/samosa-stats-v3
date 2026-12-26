@@ -15,7 +15,8 @@ export type DiscordMessageKind =
   | "SUBMISSIONS_OPEN"
   | "PICK_REMINDER"
   | "SUBMISSIONS_CLOSED"
-  | "ONGOING";
+  | "ONGOING"
+  | "RESULTS_FINAL";
 
 export type EventDiscordMessage = DiscordWebhookPayload & {
   content: string;
@@ -27,7 +28,7 @@ export type EventDiscordMessage = DiscordWebhookPayload & {
  * the role, and an embed with the details. The style is the same as v2.
  */
 export function getEventDiscordMessage(
-  kind: DiscordMessageKind,
+  kind: Exclude<DiscordMessageKind, "RESULTS_FINAL">,
   event: EventStatusNotification,
 ): EventDiscordMessage {
   const picksLink = link(`${SITE_URL}/picks/${event.eventCode.toLowerCase()}`);
@@ -71,6 +72,49 @@ export function getEventDiscordMessage(
     content: `🚨Samosa Stats ${label}🚨 ${DISCORD_ROLE_MENTION}`,
     embeds: [{ title, description, color: DISCORD_EMBED_COLOR }],
   };
+}
+
+const MEDALS = ["🥇", "🥈", "🥉"] as const;
+
+/**
+ * The message sent when an admin finalizes an event's results: the top 3
+ * event ranks with a medal each, and links to the player's picks and the
+ * leaderboard. Tied submissions share a rank and a medal.
+ */
+export function getResultsDiscordMessage(
+  event: EventStatusNotification,
+  scores: readonly { name: string; total: number }[],
+): EventDiscordMessage {
+  const podium = rankScores(scores).filter(({ rank }) => rank <= MEDALS.length);
+  const lines =
+    podium.length === 0
+      ? ["No submissions."]
+      : podium.map(
+          ({ score, rank }) =>
+            `${MEDALS[rank - 1]} **${score.name}** · ${score.total} ${Math.abs(score.total) === 1 ? "point" : "points"}`,
+        );
+  const picksUrl = `${SITE_URL}/picks/${event.eventCode.toLowerCase()}`;
+  const header = event.isMock ? "Results FINAL (MOCK)" : "Results FINAL";
+  return {
+    content: `🚨Samosa Stats ${header}🚨 ${DISCORD_ROLE_MENTION}`,
+    embeds: [
+      {
+        title: `The results for ${event.name} are final!`,
+        description: `${lines.join("\n")}\n\nSee your picks: ${link(picksUrl)}\nLeaderboard: ${link(`${SITE_URL}/leaderboard`)}`,
+        color: DISCORD_EMBED_COLOR,
+      },
+    ],
+  };
+}
+
+/** Highest total first. Tied scores share a rank, and the next rank skips: 1, 1, 3. */
+function rankScores<Score extends { total: number }>(scores: readonly Score[]) {
+  const sorted = scores.toSorted((a, b) => b.total - a.total);
+  let rank = 0;
+  return sorted.map((score, index) => {
+    if (index === 0 || score.total !== sorted[index - 1].total) rank = index + 1;
+    return { score, rank };
+  });
 }
 
 /** `https://samosastats.com/x` to a Markdown link that shows the URL without https://. */

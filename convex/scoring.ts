@@ -1,13 +1,15 @@
-import { v } from "convex/values";
+import { v, type Infer } from "convex/values";
 
 import { internal } from "./_generated/api";
-import type { Doc } from "./_generated/dataModel";
+import type { Doc, Id } from "./_generated/dataModel";
 import {
   action,
+  internalAction,
   internalMutation,
   internalQuery,
   mutation,
   query,
+  type ActionCtx,
   type QueryCtx,
 } from "./_generated/server";
 import { getDataEventCode } from "./lib/events/data";
@@ -282,20 +284,24 @@ export const getEventScoring = query({
   },
 });
 
+const calculationInputValidator = v.object({
+  isAdmin: v.boolean(),
+  isFinal: v.boolean(),
+  year: v.number(),
+  eventCode: v.string(),
+  teams: v.array(v.number()),
+  categories: v.array(
+    v.object({ categoryId: v.id("categories"), config: v.any() }),
+  ),
+  /** The number of categories whose winners or points come from a script. */
+  scriptCount: v.number(),
+});
+
+type CalculationResult = { calculated: number; errors: number; awardsError: string | null };
+
 export const getCalculationInput = internalQuery({
   args: { eventId: v.id("events") },
-  returns: v.object({
-    isAdmin: v.boolean(),
-    isFinal: v.boolean(),
-    year: v.number(),
-    eventCode: v.string(),
-    teams: v.array(v.number()),
-    categories: v.array(
-      v.object({ categoryId: v.id("categories"), config: v.any() }),
-    ),
-    /** The number of categories whose winners or points come from a script. */
-    scriptCount: v.number(),
-  }),
+  returns: calculationInputValidator,
   handler: async (ctx, args) => {
     const currentUser = await getCurrentUser(ctx);
     const event = await ctx.db.get(args.eventId);
@@ -371,11 +377,7 @@ export const saveCalculatedWinners = internalMutation({
   },
 });
 
-/**
- * Gets the latest TBA and Statbotics data for an event and saves the winners
- * of each automatic category. Manual categories do not change. Also saves the
- * event's TBA awards, for the award deduction.
- */
+/** Calculate winners, from the Scores page. See `calculateWinners`. */
 export const calculateEventWinners = action({
   args: { eventId: v.id("events") },
   returns: v.object({
@@ -384,10 +386,7 @@ export const calculateEventWinners = action({
     /** The awards error, or null when the awards were saved. */
     awardsError: v.union(v.string(), v.null()),
   }),
-  handler: async (
-    ctx,
-    args,
-  ): Promise<{ calculated: number; errors: number; awardsError: string | null }> => {
+  handler: async (ctx, args): Promise<CalculationResult> => {
     const input = await ctx.runQuery(internal.scoring.getCalculationInput, {
       eventId: args.eventId,
     });
@@ -400,66 +399,101 @@ export const calculateEventWinners = action({
     if (input.teams.length === 0) {
       throw new Error("Load the event's teams first.");
     }
-
-    const configs = input.categories.map((category) => category.config);
-    const [sourceRows, apiRows] = await Promise.all([
-      loadEventSourceRows({
-        year: input.year,
-        eventCode: input.eventCode,
-        teams: input.teams,
-        sources: [...new Set([...getSourcesForConfigs(configs), "tba.awards" as const])],
-      }),
-      loadApiSourceRows({
-        year: input.year,
-        eventCode: input.eventCode,
-        specs: getApiSourcesForConfigs(configs),
-      }),
-    ]);
-
-    const awards = sourceRows.rows["tba.awards"];
-    if (awards !== undefined) {
-      await ctx.runMutation(internal.results.saveEventAwards, {
-        eventId: args.eventId,
-        fetchedAt: Date.now(),
-        rows: awards.flatMap((row) =>
-          typeof row.team === "number" && typeof row.awardType === "number"
-            ? [{ team: row.team, awardType: row.awardType }]
-            : [],
-        ),
-      });
-    }
-    const awardsError =
-      awards === undefined
-        ? (sourceRows.failures.get("tba.awards") ?? "The awards could not be loaded.")
-        : null;
-
-    const outcomes = findEventCategoryWinners({
-      categories: input.categories,
-      teams: input.teams,
-      sourceRows: { ...sourceRows, api: apiRows.rows, apiFailures: apiRows.failures },
-    });
-    if (outcomes.length > 0) {
-      await ctx.runMutation(internal.scoring.saveCalculatedWinners, {
-        eventId: args.eventId,
-        calculatedAt: Date.now(),
-        outcomes,
-      });
-    }
-    const configErrors = outcomes.filter((outcome) => outcome.type === "error").length;
-
-    // Scripts run after the configs and awards are saved, so they can read them.
-    const scripts =
-      input.scriptCount === 0
-        ? { calculated: 0, errors: 0 }
-        : await ctx.runAction(internal.scoringScripts.runEventScripts, { eventId: args.eventId });
-
-    return {
-      calculated: outcomes.length - configErrors + scripts.calculated,
-      errors: configErrors + scripts.errors,
-      awardsError,
-    };
+    return await calculateWinners(ctx, args.eventId, input);
   },
 });
+
+/**
+ * Calculate winners on its own, at 9 AM Eastern the day after the event ends.
+ * It never finalizes: an admin checks the results and finalizes them.
+ */
+export const autoCalculateEventWinners = internalAction({
+  args: { eventId: v.id("events") },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const input = await ctx.runQuery(internal.scoring.getCalculationInput, {
+      eventId: args.eventId,
+    });
+    if (input.isFinal || input.teams.length === 0) {
+      console.log(
+        `Skipped the scheduled calculation for ${input.eventCode}: ${input.isFinal ? "the results are final" : "the event has no teams"}.`,
+      );
+      return null;
+    }
+    const result = await calculateWinners(ctx, args.eventId, input);
+    console.log(`Scheduled calculation for ${input.eventCode}`, result);
+    return null;
+  },
+});
+
+/**
+ * Gets the latest TBA and Statbotics data for an event and saves the winners
+ * of each automatic category, then runs the scripts. Manual categories do not
+ * change. Also saves the event's TBA awards, for the award deduction.
+ */
+async function calculateWinners(
+  ctx: ActionCtx,
+  eventId: Id<"events">,
+  input: Infer<typeof calculationInputValidator>,
+): Promise<CalculationResult> {
+  const configs = input.categories.map((category) => category.config);
+  const [sourceRows, apiRows] = await Promise.all([
+    loadEventSourceRows({
+      year: input.year,
+      eventCode: input.eventCode,
+      teams: input.teams,
+      sources: [...new Set([...getSourcesForConfigs(configs), "tba.awards" as const])],
+    }),
+    loadApiSourceRows({
+      year: input.year,
+      eventCode: input.eventCode,
+      specs: getApiSourcesForConfigs(configs),
+    }),
+  ]);
+
+  const awards = sourceRows.rows["tba.awards"];
+  if (awards !== undefined) {
+    await ctx.runMutation(internal.results.saveEventAwards, {
+      eventId,
+      fetchedAt: Date.now(),
+      rows: awards.flatMap((row) =>
+        typeof row.team === "number" && typeof row.awardType === "number"
+          ? [{ team: row.team, awardType: row.awardType }]
+          : [],
+      ),
+    });
+  }
+  const awardsError =
+    awards === undefined
+      ? (sourceRows.failures.get("tba.awards") ?? "The awards could not be loaded.")
+      : null;
+
+  const outcomes = findEventCategoryWinners({
+    categories: input.categories,
+    teams: input.teams,
+    sourceRows: { ...sourceRows, api: apiRows.rows, apiFailures: apiRows.failures },
+  });
+  if (outcomes.length > 0) {
+    await ctx.runMutation(internal.scoring.saveCalculatedWinners, {
+      eventId,
+      calculatedAt: Date.now(),
+      outcomes,
+    });
+  }
+  const configErrors = outcomes.filter((outcome) => outcome.type === "error").length;
+
+  // Scripts run after the configs and awards are saved, so they can read them.
+  const scripts =
+    input.scriptCount === 0
+      ? { calculated: 0, errors: 0 }
+      : await ctx.runAction(internal.scoringScripts.runEventScripts, { eventId });
+
+  return {
+    calculated: outcomes.length - configErrors + scripts.calculated,
+    errors: configErrors + scripts.errors,
+    awardsError,
+  };
+}
 
 /**
  * Sets the winners of a manual category at an event. An empty list removes

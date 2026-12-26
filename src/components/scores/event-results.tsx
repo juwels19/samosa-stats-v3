@@ -130,7 +130,12 @@ export default function EventResults({
         />
       </dl>
 
-      <EventScoresTable scores={results.scores} categories={categories} teamNames={teamNames} />
+      <EventScoresTable
+        scores={results.scores}
+        categories={categories}
+        teamNames={teamNames}
+        canAdjust={!isFinal}
+      />
 
       <AlertDialog.Backdrop isOpen={confirm !== null} onOpenChange={(open) => !open && setConfirm(null)}>
         <AlertDialog.Container placement="auto">

@@ -12,7 +12,9 @@ import {
 } from "./_generated/server";
 import {
   type DiscordMessageKind,
+  type EventDiscordMessage,
   getEventDiscordMessage,
+  getResultsDiscordMessage,
   postDiscordMessage,
 } from "./lib/events/discord";
 import type { EventStatusNotification } from "./lib/events/types";
@@ -421,9 +423,18 @@ export const sendPickSubmissionReminder = internalAction({
 async function notifyDiscord(
   ctx: ActionCtx,
   event: EventStatusNotification,
-  kind: DiscordMessageKind,
+  kind: Exclude<DiscordMessageKind, "RESULTS_FINAL">,
 ) {
-  const message = getEventDiscordMessage(kind, event);
+  await sendDiscordMessage(ctx, event, kind, getEventDiscordMessage(kind, event));
+}
+
+/** Posts a message to the Discord webhook and logs it. Throws when the post fails. */
+async function sendDiscordMessage(
+  ctx: ActionCtx,
+  event: EventStatusNotification,
+  kind: DiscordMessageKind,
+  message: EventDiscordMessage,
+) {
   const url = process.env.DISCORD_WEBHOOK_URL;
   let error: string | undefined;
 
@@ -453,6 +464,51 @@ async function notifyDiscord(
     throw new Error(error);
   }
 }
+
+/**
+ * Posts the top 3 scores of an event to Discord. Finalize schedules this, so a
+ * failed post does not undo the final results.
+ */
+export const announceFinalResults = internalAction({
+  args: { eventId: v.id("events") },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const data = await ctx.runQuery(internal.events.getFinalResultsForNotification, {
+      eventId: args.eventId,
+    });
+    if (data === null) return null;
+    await sendDiscordMessage(
+      ctx,
+      data.event,
+      "RESULTS_FINAL",
+      getResultsDiscordMessage(data.event, data.scores),
+    );
+    return null;
+  },
+});
+
+export const getFinalResultsForNotification = internalQuery({
+  args: { eventId: v.id("events") },
+  returns: v.union(
+    v.object({
+      event: eventStatusNotificationValidator,
+      scores: v.array(v.object({ name: v.string(), total: v.number() })),
+    }),
+    v.null(),
+  ),
+  handler: async (ctx, args) => {
+    const event = await ctx.db.get(args.eventId);
+    if (event === null) return null;
+    const scores = await ctx.db
+      .query("eventScores")
+      .withIndex("byEvent", (q) => q.eq("event", event._id))
+      .collect();
+    return {
+      event: await toNotification(ctx, event),
+      scores: scores.map((score) => ({ name: score.name, total: score.total })),
+    };
+  },
+});
 
 export const logDiscordMessage = internalMutation({
   args: discordMessageFields,

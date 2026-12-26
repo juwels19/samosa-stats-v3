@@ -147,6 +147,8 @@ export const scoreLineItemValidator = v.union(
     category: v.optional(v.id("categories")),
     amount: v.number(),
   }),
+  /** An admin's change to the score. */
+  v.object({ type: v.literal("adjustment"), amount: v.number() }),
 );
 
 export const resultsStatusValidator = v.union(v.literal("draft"), v.literal("final"));

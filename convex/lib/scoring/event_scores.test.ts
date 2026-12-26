@@ -175,3 +175,34 @@ describe("findLeastUnique", () => {
     expect(findLeastUnique([])).toEqual([]);
   });
 });
+
+describe("calculateEventScores with score adjustments", () => {
+  const result = calculateEventScores({
+    categoryIds: ["a"],
+    submissions: [
+      { id: "p1", categoryIds: ["a"], teams: [1] },
+      { id: "p2", categoryIds: ["a"], teams: [2] },
+      { id: "p3", categoryIds: ["a"], teams: [3] },
+    ],
+    winners: new Map([["a", [1]]]),
+    awardWinners: [3],
+    adjustments: new Map([
+      ["p1", -2],
+      ["p2", 5],
+      ["p3", 0],
+    ]),
+  });
+  const byId = new Map(result.scores.map((score) => [score.submission, score]));
+
+  it("adds each adjustment as the last line item", () => {
+    const p1 = byId.get("p1");
+    expect(p1?.lineItems.at(-1)).toEqual({ type: "adjustment", amount: -2 });
+    expect(p1?.lineItems.length).toBe(2);
+    expect(p1?.total).toBe((p1?.lineItems[0]?.amount ?? 0) - 2);
+    expect(byId.get("p2")?.total).toBe(5);
+  });
+
+  it("adds no line item for an adjustment of 0", () => {
+    expect(byId.get("p3")?.lineItems.map((item) => item.type)).toEqual(["award"]);
+  });
+});

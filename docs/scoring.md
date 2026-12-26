@@ -232,7 +232,7 @@ Examples:
 - "Lose a rematch": `maxCategoryValue - minCategoryValue`. With base values 5, 3 and 1, the points are 4.
 - The picks of the 6th most chosen team: `teamPicks(6)`.
 
-A global category can have no winners. It then gives no points and does not block Finalize.
+A global category can have no winners. It then gives no points and does not block Finalize. A category of either kind with no scoring setup ("Who wins" never saved), or with "Admin selects" and no winners saved, also has no winners: it gives 0 and does not block Finalize.
 
 A global category with no formula, or a formula that divides by zero or reads past the end of a list, has no value. It gives 0 in draft scores. Finalize is refused only when the category has winners. The code is in `convex/lib/scoring/global_value.ts`. To add an event value, add it to `GLOBAL_VALUE_VARIABLES` (or `GLOBAL_VALUE_FUNCTIONS`) and `getGlobalValueInputs`.
 
@@ -262,9 +262,12 @@ There is no fixed least unique deduction. A season with no least unique category
 Event results are **draft** until an admin finalizes them on the event's Scores page (`convex/results.ts`).
 
 - While draft, scores are calculated live from the current picks, winners and awards (`convex/lib/scoring/event_scores.ts`).
+- **Calculate winners** runs on its own at 9 AM Eastern on the day after the event's end date (`scoring.autoCalculateEventWinners`, scheduled with the status changes in `convex/lib/events/scheduling.ts`). It does nothing when the results are final or the event has no teams. An admin can also run it at any time from the Scores page. Results are never finalized on their own: an admin always finalizes them.
 - **Calculate winners** also saves all of the event's TBA awards. The award deduction uses the winners of the season's deduction award from these.
 - **Finalize** saves each submission's score, line items and chosen categories in `eventScores`, and the values used in `eventResults.final`. Winners are then locked: manual winners and Calculate winners are refused.
-- Finalize is refused until the event is COMPLETE, the season has a deduction award, the awards are loaded, every chosen (not global) category has winners and every global category that has winners has a points formula that gives a value.
+- Finalize is refused until the event is COMPLETE, the season has a deduction award, the awards are loaded, every chosen (not global) category whose winners come from a data rule or a script has winners and every global category that has winners has a points formula that gives a value.
+- **Discord:** Finalize posts the top 3 event ranks to Discord, with 🥇, 🥈 and 🥉, and links to the player's picks (`/picks/{eventCode}`) and the leaderboard (`events.announceFinalResults`). Tied submissions share a rank and a medal. A failed post is logged and does not undo Finalize. Reopen and Finalize again posts again.
+- **Adjustment:** while the results are draft, an admin can add a whole number from -1000 to 1000 to any submission's event score, on the Scores page. It needs no reason. It shows as an "Admin adjustment" line item and is saved with the scores at Finalize (`scoreAdjustments`). To change it after Finalize, reopen the results.
 - **Reopen** deletes the saved scores and makes the results draft again.
 
 A change to the deduction award does not change a final event, because its scores are saved.
@@ -284,3 +287,6 @@ Submissions are ranked by event score, highest first. Tied submissions share a r
 | 3 | 1 |
 | 4 or lower | 0 |
 
+### Leaderboard
+
+The Leaderboard page (`/leaderboard`) shows the active season's standings to approved players (`standings.getLeaderboard`). Only final events count. Mock events do not count. Each player's standings points are added for all final events, and players are ranked by the total. Tied players share a rank, the same as [Event rank](#event-rank). The code is in `convex/lib/standings/standings.ts`.

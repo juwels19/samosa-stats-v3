@@ -1,5 +1,6 @@
 import { v } from "convex/values";
 
+import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { internalMutation, mutation, query, type QueryCtx } from "./_generated/server";
 import {
@@ -64,7 +65,7 @@ async function requireAdmin(ctx: QueryCtx) {
  * awards. `blockers` lists what must be fixed before the results can be final.
  */
 async function calculateDraftResults(ctx: QueryCtx, event: Doc<"events">) {
-  const [season, categories, picks, winnerRows, resultsRow, pointsRows] = await Promise.all([
+  const [season, categories, picks, winnerRows, resultsRow, pointsRows, adjustmentRows] = await Promise.all([
     ctx.db.get(event.season),
     getEventCategories(ctx, event),
     ctx.db.query("picks").withIndex("byEvent", (q) => q.eq("event", event._id)).collect(),
@@ -74,6 +75,10 @@ async function calculateDraftResults(ctx: QueryCtx, event: Doc<"events">) {
       .collect(),
     getEventResultsRow(ctx, event._id),
     getCategoryPointsRows(ctx, event._id),
+    ctx.db
+      .query("scoreAdjustments")
+      .withIndex("byEvent", (q) => q.eq("event", event._id))
+      .collect(),
   ]);
   if (season === null) {
     throw new Error("The event's season was not found.");
@@ -168,6 +173,7 @@ async function calculateDraftResults(ctx: QueryCtx, event: Doc<"events">) {
     globalPoints: globalValues,
     leastUniqueCategoryIds: leastUniqueCategories.map((category) => category._id),
     teamPoints,
+    adjustments: new Map(adjustmentRows.map((row) => [row.pick, row.amount])),
   });
   const scoreByPick = new Map(result.scores.map((score) => [score.submission, score]));
 
@@ -188,9 +194,15 @@ async function calculateDraftResults(ctx: QueryCtx, event: Doc<"events">) {
 
   // A global category can have no winners: it then gives no points. Its
   // points formula only matters when it has winners. A least unique category
-  // has winners whenever there are submissions.
+  // has winners whenever there are submissions. A category with no scoring
+  // setup, or a manual category with no winners saved, gives 0 and does not
+  // block Finalize either.
   const missingWinners = categories.filter(
-    (category) => !category.isGlobal && !winners.has(category._id),
+    (category) =>
+      !category.isGlobal &&
+      category.winnerSource !== undefined &&
+      category.winnerSource.type !== "manual" &&
+      !winners.has(category._id),
   );
   const hasGlobalWinners = (category: Doc<"categories">) =>
     category.winnerSource?.type === "leastUnique"
@@ -380,6 +392,7 @@ export const finalize = mutation({
         awardWinners: draft.awardWinners,
       },
     });
+    await ctx.scheduler.runAfter(0, internal.events.announceFinalResults, { eventId: event._id });
     return null;
   },
 });
@@ -402,6 +415,43 @@ export const reopen = mutation({
       await ctx.db.delete(row._id);
     }
     await ctx.db.patch(resultsRow._id, { status: "draft", final: undefined });
+    return null;
+  },
+});
+
+/** The largest change an admin can make to one score. */
+const MAX_ADJUSTMENT = 1000;
+
+/**
+ * Sets an admin's change to a submission's event score. 0 removes it. Only
+ * while the results are draft: reopen final results to change it.
+ */
+export const setScoreAdjustment = mutation({
+  args: { pickId: v.id("picks"), amount: v.number() },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    await requireAdmin(ctx);
+    if (!Number.isInteger(args.amount) || Math.abs(args.amount) > MAX_ADJUSTMENT) {
+      throw new Error(`The adjustment must be a whole number from -${MAX_ADJUSTMENT} to ${MAX_ADJUSTMENT}.`);
+    }
+    const pick = await ctx.db.get(args.pickId);
+    if (pick === null) {
+      throw new Error("Submission not found.");
+    }
+    if ((await getEventResultsRow(ctx, pick.event))?.status === "final") {
+      throw new Error("The results are final. Reopen them to change a score.");
+    }
+    const existing = await ctx.db
+      .query("scoreAdjustments")
+      .withIndex("byPick", (q) => q.eq("pick", pick._id))
+      .first();
+    if (args.amount === 0) {
+      if (existing !== null) await ctx.db.delete(existing._id);
+    } else if (existing === null) {
+      await ctx.db.insert("scoreAdjustments", { event: pick.event, pick: pick._id, amount: args.amount });
+    } else {
+      await ctx.db.patch(existing._id, { amount: args.amount });
+    }
     return null;
   },
 });

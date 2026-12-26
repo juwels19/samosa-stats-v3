@@ -5,6 +5,7 @@ import type { FunctionReturnType } from "convex/server";
 
 import { cn } from "@/lib/utils";
 import type { api } from "../../../convex/_generated/api";
+import ScoreAdjustmentField from "./score-adjustment-field";
 import type { EventScoringCategory } from "./types";
 
 type Score = FunctionReturnType<typeof api.results.getEventResults>["scores"][number];
@@ -15,10 +16,13 @@ export default function EventScoresTable({
   scores,
   categories,
   teamNames,
+  canAdjust,
 }: {
   scores: Score[];
   categories: readonly EventScoringCategory[];
   teamNames: ReadonlyMap<number, string>;
+  /** True while the results are draft: an admin can change each score. */
+  canAdjust: boolean;
 }) {
   if (scores.length === 0) {
     return (
@@ -46,6 +50,8 @@ export default function EventScoresTable({
         return item.category
           ? `${categoryNames.get(item.category) ?? "Removed category"} (global) · least unique submission`
           : "Least unique submission";
+      case "adjustment":
+        return "Admin adjustment";
     }
   };
 
@@ -105,6 +111,12 @@ export default function EventScoresTable({
                     </ul>
                   )}
                 </section>
+                {canAdjust ? (
+                  <ScoreAdjustmentField
+                    pickId={score.pick}
+                    amount={score.lineItems.find((item) => item.type === "adjustment")?.amount ?? 0}
+                  />
+                ) : null}
               </Disclosure.Body>
             </Disclosure.Content>
           </Disclosure>

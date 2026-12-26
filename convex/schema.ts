@@ -145,6 +145,14 @@ export default defineSchema({
     .index("byEventAndCategory", ["event", "category"]),
   /** The results status of an event, its TBA awards and its final values. */
   eventResults: defineTable(eventResultsFields).index("byEvent", ["event"]),
+  /** An admin's change to a submission's event score. One row for each submission at most. */
+  scoreAdjustments: defineTable({
+    event: v.id("events"),
+    pick: v.id("picks"),
+    amount: v.number(),
+  })
+    .index("byEvent", ["event"])
+    .index("byPick", ["pick"]),
   /** Each submission's score, saved when the results are finalized. */
   eventScores: defineTable(eventScoreFields).index("byEvent", ["event"]),
   /** App-wide AI settings that admins change. One row; defaults when empty. */

@@ -26,6 +26,7 @@ export function getMockTransitionTimestamps(
     submissionsClosed: now + 3 * step,
     ongoing: now + 4 * step,
     complete: now + 5 * step,
+    calculateScores: now + 6 * step,
   };
 }
 

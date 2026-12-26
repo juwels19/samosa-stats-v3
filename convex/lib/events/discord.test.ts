@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { Id } from "../../_generated/dataModel";
-import { formatEasternTime, getEventDiscordMessage } from "./discord";
+import { formatEasternTime, getEventDiscordMessage, getResultsDiscordMessage } from "./discord";
 import { getEventStatusTransitionTimestamps } from "./scheduling";
 import type { EventStatusNotification } from "./types";
 
@@ -46,5 +46,23 @@ describe("formatEasternTime", () => {
   it("shows minutes only when there are some", () => {
     expect(formatEasternTime(Date.UTC(2026, 3, 10, 13, 0))).toBe("9AM Eastern Time on April 10th");
     expect(formatEasternTime(Date.UTC(2026, 10, 25, 2, 14))).toBe("9:14PM Eastern Time on November 24th");
+  });
+});
+
+describe("getResultsDiscordMessage", () => {
+  it("lists the top 3 ranks with medals, ties sharing a rank", () => {
+    const message = getResultsDiscordMessage(event, [
+      { name: "Low", total: -3 },
+      { name: "Alpha", total: 20 },
+      { name: "Bravo", total: 12 },
+      { name: "Charlie", total: 12 },
+      { name: "Delta", total: 1 },
+    ]);
+    expect(message.content).toBe("🚨Samosa Stats Results FINAL🚨 <@&1226682262070890587>");
+    expect(message.embeds[0].description).toBe(
+      "🥇 **Alpha** · 20 points\n🥈 **Bravo** · 12 points\n🥈 **Charlie** · 12 points\n\n" +
+        "See your picks: [samosastats.com/picks/onwin](https://samosastats.com/picks/onwin)\n" +
+        "Leaderboard: [samosastats.com/leaderboard](https://samosastats.com/leaderboard)",
+    );
   });
 });
