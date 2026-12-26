@@ -1,3 +1,4 @@
+import { formatOrdinal } from "@/lib/format-ordinal";
 import type { ResultsSubmission } from "./types";
 
 /** The current player's rank, score and standings points at a final event. */
@@ -53,14 +54,4 @@ function Stat({ label, value }: { label: string; value: number }) {
       <dd className="text-2xl font-semibold tabular-nums">{value}</dd>
     </div>
   );
-}
-
-/** 1st, 2nd, 3rd, 4th, 11th, 21st. */
-function formatOrdinal(n: number) {
-  const suffixes: Partial<Record<Intl.LDMLPluralRule, string>> = {
-    one: "st",
-    two: "nd",
-    few: "rd",
-  };
-  return `${n}${suffixes[new Intl.PluralRules("en-CA", { type: "ordinal" }).select(n)] ?? "th"}`;
 }

@@ -1,10 +1,12 @@
 "use client";
 
-import { Skeleton } from "@heroui/react";
+import { Skeleton, buttonVariants } from "@heroui/react";
 import { useConvexAuth, useQuery } from "convex/react";
-import { CalendarDaysIcon } from "lucide-react";
+import { CalendarDaysIcon, HistoryIcon } from "lucide-react";
+import Link from "next/link";
 import EmptyState from "@/components/common/empty-state";
 import { useNow } from "@/hooks/use-now";
+import { getPlayerRoute } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import { api } from "../../../convex/_generated/api";
 import { isLive, needsPicks, withSchedule } from "./dashboard-event-utils";
@@ -93,8 +95,8 @@ export default function DashboardEvents() {
         </section>
       ) : null}
 
-      <div className="grid gap-8 lg:grid-cols-2 lg:gap-6">
-        <div className="flex flex-col gap-8">
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-2 lg:gap-6">
+        <div className="flex min-w-0 flex-col gap-8">
           <EventGroup title="Live now" events={live} />
           <EventGroup title="Coming up" events={comingUp} />
         </div>
@@ -111,7 +113,16 @@ function Shell({ subtitle, children }: { subtitle: string; children: React.React
         <h1 className="font-heading text-2xl font-bold tracking-tight sm:text-3xl lg:text-4xl">
           Dashboard
         </h1>
-        <p className="text-sm text-muted">{subtitle}</p>
+        <div className="flex items-center justify-between gap-4">
+          <p className="text-sm text-muted">{subtitle}</p>
+          <Link
+            href={getPlayerRoute("me")}
+            className={buttonVariants({ size: "sm", variant: "secondary" })}
+          >
+            <HistoryIcon className="size-4" aria-hidden />
+            Your pick history
+          </Link>
+        </div>
       </header>
       {children}
     </div>

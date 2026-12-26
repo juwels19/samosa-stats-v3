@@ -41,6 +41,7 @@ import type * as lib_picks_split_event_categories from "../lib/picks/split_event
 import type * as lib_picks_validate_pick_submission from "../lib/picks/validate_pick_submission.js";
 import type * as lib_picks_validators from "../lib/picks/validators.js";
 import type * as lib_results_category_results from "../lib/results/category_results.js";
+import type * as lib_results_submissions from "../lib/results/submissions.js";
 import type * as lib_roles from "../lib/roles.js";
 import type * as lib_sandbox_network_policy from "../lib/sandbox/network_policy.js";
 import type * as lib_sandbox_script_runner from "../lib/sandbox/script_runner.js";
@@ -72,6 +73,7 @@ import type * as lib_scoring_winner_config from "../lib/scoring/winner_config.js
 import type * as lib_standings_standings from "../lib/standings/standings.js";
 import type * as mocks from "../mocks.js";
 import type * as picks from "../picks.js";
+import type * as playerHistory from "../playerHistory.js";
 import type * as playerResults from "../playerResults.js";
 import type * as results from "../results.js";
 import type * as scoring from "../scoring.js";
@@ -121,6 +123,7 @@ declare const fullApi: ApiFromModules<{
   "lib/picks/validate_pick_submission": typeof lib_picks_validate_pick_submission;
   "lib/picks/validators": typeof lib_picks_validators;
   "lib/results/category_results": typeof lib_results_category_results;
+  "lib/results/submissions": typeof lib_results_submissions;
   "lib/roles": typeof lib_roles;
   "lib/sandbox/network_policy": typeof lib_sandbox_network_policy;
   "lib/sandbox/script_runner": typeof lib_sandbox_script_runner;
@@ -152,6 +155,7 @@ declare const fullApi: ApiFromModules<{
   "lib/standings/standings": typeof lib_standings_standings;
   mocks: typeof mocks;
   picks: typeof picks;
+  playerHistory: typeof playerHistory;
   playerResults: typeof playerResults;
   results: typeof results;
   scoring: typeof scoring;

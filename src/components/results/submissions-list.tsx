@@ -1,8 +1,10 @@
 "use client";
 
-import { Chip, Disclosure } from "@heroui/react";
+import { Chip, Disclosure, buttonVariants } from "@heroui/react";
+import Link from "next/link";
 
 import ScoreBreakdown, { Points } from "@/components/scores/score-breakdown";
+import { getPlayerRoute } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import type { ResultsCategory, ResultsSubmission } from "./types";
 
@@ -72,6 +74,12 @@ export default function SubmissionsList({
                     categories={categories}
                     teamNames={teamNames}
                   />
+                  <Link
+                    href={getPlayerRoute(submission.user)}
+                    className={buttonVariants({ size: "sm", variant: "secondary", className: "mt-4" })}
+                  >
+                    {submission.isCurrentUser ? "Your" : `${submission.playerName}'s`} pick history
+                  </Link>
                 </Disclosure.Body>
               </Disclosure.Content>
             </Disclosure>

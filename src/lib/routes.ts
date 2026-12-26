@@ -9,6 +9,7 @@ export const ROUTES = {
   PICKS: "/picks",
   SCORES: "/scores",
   RESULTS: "/results",
+  PLAYERS: "/players",
 };
 
 export function getPicksRoute(eventCode: string) {
@@ -22,4 +23,9 @@ export function getEventScoresRoute(eventId: string) {
 /** The player results page of an event. `/scores` is the admin page. */
 export function getEventResultsRoute(eventCode: string) {
   return `${ROUTES.RESULTS}/${eventCode}`;
+}
+
+/** The history page of a player: a user id, or "me" for the current player. */
+export function getPlayerRoute(playerId: string) {
+  return `${ROUTES.PLAYERS}/${playerId}`;
 }

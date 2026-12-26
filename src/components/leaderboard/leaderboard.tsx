@@ -1,11 +1,14 @@
 "use client";
 
-import { Avatar, Chip, Skeleton } from "@heroui/react";
+import { Chip, Skeleton } from "@heroui/react";
 import { useConvexAuth, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { TrophyIcon } from "lucide-react";
+import Link from "next/link";
 
 import EmptyState from "@/components/common/empty-state";
+import PlayerAvatar from "@/components/common/player-avatar";
+import { getPlayerRoute } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import { api } from "../../../convex/_generated/api";
 
@@ -62,6 +65,7 @@ export default function Leaderboard() {
       </ol>
       <p className="text-xs text-muted">
         Each final event gives 3 points for 1st, 2 for 2nd and 1 for 3rd. Tied players share a rank.
+        Select a player to see all their picks.
       </p>
     </Shell>
   );
@@ -69,59 +73,47 @@ export default function Leaderboard() {
 
 function LeaderboardRow({ row }: { row: Row }) {
   return (
-    <li
-      className={cn(
-        "flex min-h-16 items-center gap-3 px-4 py-2",
-        row.isCurrentUser && "bg-accent-soft",
-      )}
-    >
-      <span
-        className={cn(
-          "w-8 shrink-0 text-center font-heading text-lg font-bold tabular-nums",
-          row.rank > 3 && "text-muted",
-        )}
+    <li className={cn(row.isCurrentUser && "bg-accent-soft")}>
+      <Link
+        href={getPlayerRoute(row.user)}
+        className="flex min-h-16 items-center gap-3 px-4 py-2 transition-colors duration-150 ease-out hover:bg-surface-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus"
       >
-        {row.rank}
-      </span>
-      <Avatar aria-hidden className="size-9 shrink-0">
-        {row.imageUrl ? <Avatar.Image src={row.imageUrl} alt="" /> : null}
-        <Avatar.Fallback className="text-xs font-semibold">{initials(row.name)}</Avatar.Fallback>
-      </Avatar>
-      <div className="flex min-w-0 flex-1 flex-col">
-        <span className="flex items-center gap-2">
-          <span className="truncate font-medium">{row.name}</span>
-          {row.isCurrentUser ? <span className="shrink-0 text-xs text-muted">(you)</span> : null}
-          {row.isMock ? (
-            <Chip size="sm" variant="soft">
-              Mock
-            </Chip>
-          ) : null}
+        <span
+          className={cn(
+            "w-8 shrink-0 text-center font-heading text-lg font-bold tabular-nums",
+            row.rank > 3 && "text-muted",
+          )}
+        >
+          {row.rank}
         </span>
-        <span className="text-xs text-muted tabular-nums sm:hidden">
-          {row.events} {row.events === 1 ? "event" : "events"} · 1st {row.podiums[0]} · 2nd{" "}
-          {row.podiums[1]} · 3rd {row.podiums[2]}
+        <PlayerAvatar name={row.name} imageUrl={row.imageUrl} className="size-9" />
+        <div className="flex min-w-0 flex-1 flex-col">
+          <span className="flex items-center gap-2">
+            <span className="truncate font-medium">{row.name}</span>
+            {row.isCurrentUser ? <span className="shrink-0 text-xs text-muted">(you)</span> : null}
+            {row.isMock ? (
+              <Chip size="sm" variant="soft">
+                Mock
+              </Chip>
+            ) : null}
+          </span>
+          <span className="text-xs text-muted tabular-nums sm:hidden">
+            {row.events} {row.events === 1 ? "event" : "events"} · 1st {row.podiums[0]} · 2nd{" "}
+            {row.podiums[1]} · 3rd {row.podiums[2]}
+          </span>
+        </div>
+        <span className="hidden w-24 text-center text-sm text-muted tabular-nums sm:block">
+          {row.podiums.join(" · ")}
         </span>
-      </div>
-      <span className="hidden w-24 text-center text-sm text-muted tabular-nums sm:block">
-        {row.podiums.join(" · ")}
-      </span>
-      <span className="hidden w-14 text-right text-sm text-muted tabular-nums sm:block">
-        {row.events}
-      </span>
-      <span className="w-14 shrink-0 text-right text-lg font-semibold tabular-nums">
-        {row.points}
-      </span>
+        <span className="hidden w-14 text-right text-sm text-muted tabular-nums sm:block">
+          {row.events}
+        </span>
+        <span className="w-14 shrink-0 text-right text-lg font-semibold tabular-nums">
+          {row.points}
+        </span>
+      </Link>
     </li>
   );
-}
-
-function initials(name: string) {
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase())
-    .join("");
 }
 
 function Shell({ subtitle, children }: { subtitle: string; children: React.ReactNode }) {

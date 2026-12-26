@@ -2,7 +2,9 @@
 
 import { Skeleton } from "@heroui/react";
 import { useQuery } from "convex/react";
+import { TagIcon } from "lucide-react";
 
+import EmptyState from "@/components/common/empty-state";
 import { useCurrentUser } from "@/hooks/use-current-user";
 import { api } from "../../../../../../convex/_generated/api";
 import CategoryScoringForm from "./category-scoring-form";
@@ -40,7 +42,13 @@ export default function CategoryScoringEditor({
   }
 
   if (!data) {
-    return <p className="text-sm text-muted">Category not found.</p>;
+    return (
+      <EmptyState
+        icon={<TagIcon />}
+        title="Category not found"
+        description="The link is wrong, or the category does not exist."
+      />
+    );
   }
 
   return (

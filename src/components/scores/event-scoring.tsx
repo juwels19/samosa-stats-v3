@@ -3,7 +3,9 @@
 import { Skeleton } from "@heroui/react";
 import { useQuery } from "convex/react";
 import { format } from "date-fns";
+import { CalendarX2Icon } from "lucide-react";
 
+import EmptyState from "@/components/common/empty-state";
 import { useCurrentUser } from "@/hooks/use-current-user";
 import SettingsPageHeader from "@/components/settings/common/settings-page-header";
 import { api } from "../../../convex/_generated/api";
@@ -47,7 +49,13 @@ export default function EventScoring({ eventId }: { eventId: string }) {
   }
 
   if (!data) {
-    return <p className="text-sm text-muted">Event not found.</p>;
+    return (
+      <EmptyState
+        icon={<CalendarX2Icon />}
+        title="Event not found"
+        description="The event was deleted, or the link is wrong."
+      />
+    );
   }
 
   return <EventScoringContent data={data} />;

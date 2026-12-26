@@ -1,26 +1,10 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono, Instrument_Sans } from "next/font/google";
 import Providers from "@/providers";
 import TopNav from "@/components/navigation/top-nav";
 import BottomNav from "@/components/navigation/bottom-nav";
-import { cn } from "@/lib/utils";
 
+import { FONT_VARIABLES } from "./fonts";
 import "./globals.css";
-
-const instrumentSansHeading = Instrument_Sans({
-  subsets: ["latin"],
-  variable: "--font-heading",
-});
-
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
 
 export const metadata: Metadata = {
   title: {
@@ -54,11 +38,7 @@ export default function RootLayout({
     <html
       lang="en-CA"
       suppressHydrationWarning
-      className={cn(
-        instrumentSansHeading.variable,
-        geistSans.variable,
-        geistMono.variable,
-      )}
+      className={FONT_VARIABLES}
     >
       <body className="min-h-dvh antialiased">
         <Providers>

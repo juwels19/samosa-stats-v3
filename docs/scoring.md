@@ -333,6 +333,10 @@ A change to the deduction award does not change a final event, because its score
 
 Players never see draft scores or draft winners. Final values come from the saved scores, so a later change to a category's setup does not change them. The code is in `convex/playerResults.ts` and `convex/lib/results/`.
 
+### Player history page
+
+`/players/<user id>` shows every event a player submitted picks for, in all seasons. `/players/me` is the current player's own page. It follows the same rules as the results page: other players' picks show from ONGOING, and scores show after Finalize. Players always see their own picks. Mock events are listed, but do not count in the totals. The code is in `convex/playerHistory.ts`.
+
 ## Standings
 
 ### Event rank

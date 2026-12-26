@@ -6,6 +6,7 @@ import { eventStatusValidator } from "./lib/events/validators";
 import { getEventByCode } from "./lib/picks/get_event_submission_data";
 import { arePicksPublic } from "./lib/picks/pick_permissions";
 import { getCategoryResults } from "./lib/results/category_results";
+import { getPickTeams, getPlayer, getRankedScores } from "./lib/results/submissions";
 import { getEventCategories } from "./lib/categories/versions";
 import {
   getEventResultsRow,
@@ -14,7 +15,6 @@ import {
 } from "./lib/scoring/event_db";
 import { getTbaAwardType } from "./lib/scoring/sources/tba_award_types";
 import { scoreLineItemValidator } from "./lib/scoring/validators";
-import { getStandingsPoints, rankByValue } from "./lib/standings/standings";
 import { getCurrentUser } from "./users";
 
 /**
@@ -25,6 +25,7 @@ import { getCurrentUser } from "./users";
 
 const submissionValidator = v.object({
   pick: v.id("picks"),
+  user: v.id("users"),
   /** The name of the submission. */
   name: v.string(),
   /** The player's own name. */
@@ -67,6 +68,7 @@ const categoryValidator = v.object({
 
 type Submission = {
   pick: Id<"picks">;
+  user: Id<"users">;
   name: string;
   playerName: string;
   imageUrl: string | null;
@@ -226,15 +228,6 @@ export const getForEvent = query({
   },
 });
 
-function getPlayer(user: Doc<"users"> | null) {
-  const name = user === null ? "" : `${user.firstName} ${user.lastName}`.trim();
-  return {
-    playerName: name || "Unknown player",
-    imageUrl: user?.imageUrl ?? null,
-    isMock: user?.isMock === true,
-  };
-}
-
 /** The picks before the results are final: the current player first, then by name. */
 async function getPicks(
   ctx: QueryCtx,
@@ -248,25 +241,19 @@ async function getPicks(
     .collect();
   const submissions = await Promise.all(
     picks.map(async (pick): Promise<Submission> => {
-      const [user, pickTeams] = await Promise.all([
+      const [user, teams] = await Promise.all([
         ctx.db.get(pick.user),
-        ctx.db
-          .query("pickTeams")
-          .withIndex("byPick", (q) => q.eq("pick", pick._id))
-          .collect(),
+        getPickTeams(ctx, pick._id),
       ]);
-      const teams = await Promise.all(pickTeams.map(async (row) => await ctx.db.get(row.team)));
       const player = getPlayer(user);
       return {
         pick: pick._id,
+        user: pick.user,
         name: pick.displayName?.trim() || player.playerName,
         ...player,
         isRandom: pick.isRandom,
         isCurrentUser: pick.user === currentUserId,
-        teams: teams
-          .filter((team) => team !== null)
-          .map((team) => Number(team.number))
-          .toSorted((a, b) => a - b),
+        teams: teams.map((team) => team.number),
         categories: pick.categories.filter((id) => !globalIds.has(id)),
         score: null,
       };
@@ -285,18 +272,13 @@ async function getFinalSubmissions(
   currentUserId: Id<"users">,
   globalIds: ReadonlySet<Id<"categories">>,
 ): Promise<Submission[]> {
-  const scores = await ctx.db
-    .query("eventScores")
-    .withIndex("byEvent", (q) => q.eq("event", event._id))
-    .collect();
+  const scores = await getRankedScores(ctx, event);
   return await Promise.all(
-    rankByValue(
-      scores.toSorted((a, b) => a.name.localeCompare(b.name)),
-      (score) => score.total,
-    ).map(async ({ row, rank }): Promise<Submission> => {
+    scores.map(async ({ row, score }): Promise<Submission> => {
       const [user, pick] = await Promise.all([ctx.db.get(row.user), ctx.db.get(row.pick)]);
       return {
         pick: row.pick,
+        user: row.user,
         name: row.name,
         ...getPlayer(user),
         isRandom: pick?.isRandom === true,
@@ -305,12 +287,7 @@ async function getFinalSubmissions(
         // Scores saved before `categories` existed use the pick.
         categories:
           row.categories ?? (pick?.categories ?? []).filter((id) => !globalIds.has(id)),
-        score: {
-          rank,
-          total: row.total,
-          standingsPoints: event.mock === undefined ? getStandingsPoints(rank) : 0,
-          lineItems: row.lineItems,
-        },
+        score,
       };
     }),
   );
