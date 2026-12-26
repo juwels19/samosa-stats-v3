@@ -61,6 +61,7 @@ import type * as lib_scoring_sources_tba from "../lib/scoring/sources/tba.js";
 import type * as lib_scoring_sources_tba_award_types from "../lib/scoring/sources/tba_award_types.js";
 import type * as lib_scoring_validators from "../lib/scoring/validators.js";
 import type * as lib_scoring_winner_config from "../lib/scoring/winner_config.js";
+import type * as lib_standings_standings from "../lib/standings/standings.js";
 import type * as mocks from "../mocks.js";
 import type * as picks from "../picks.js";
 import type * as results from "../results.js";
@@ -68,6 +69,7 @@ import type * as scoring from "../scoring.js";
 import type * as scoringScriptData from "../scoringScriptData.js";
 import type * as scoringScripts from "../scoringScripts.js";
 import type * as seasons from "../seasons.js";
+import type * as standings from "../standings.js";
 import type * as users from "../users.js";
 
 import type {
@@ -130,6 +132,7 @@ declare const fullApi: ApiFromModules<{
   "lib/scoring/sources/tba_award_types": typeof lib_scoring_sources_tba_award_types;
   "lib/scoring/validators": typeof lib_scoring_validators;
   "lib/scoring/winner_config": typeof lib_scoring_winner_config;
+  "lib/standings/standings": typeof lib_standings_standings;
   mocks: typeof mocks;
   picks: typeof picks;
   results: typeof results;
@@ -137,6 +140,7 @@ declare const fullApi: ApiFromModules<{
   scoringScriptData: typeof scoringScriptData;
   scoringScripts: typeof scoringScripts;
   seasons: typeof seasons;
+  standings: typeof standings;
   users: typeof users;
 }>;
 
