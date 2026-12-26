@@ -78,7 +78,7 @@ const MEDALS = ["🥇", "🥈", "🥉"] as const;
 
 /**
  * The message sent when an admin finalizes an event's results: the top 3
- * event ranks with a medal each, and links to the player's picks and the
+ * event ranks with a medal each, and links to the event's results page and the
  * leaderboard. Tied submissions share a rank and a medal.
  */
 export function getResultsDiscordMessage(
@@ -93,14 +93,14 @@ export function getResultsDiscordMessage(
           ({ score, rank }) =>
             `${MEDALS[rank - 1]} **${score.name}** · ${score.total} ${Math.abs(score.total) === 1 ? "point" : "points"}`,
         );
-  const picksUrl = `${SITE_URL}/picks/${event.eventCode.toLowerCase()}`;
+  const resultsUrl = `${SITE_URL}/results/${event.eventCode.toLowerCase()}`;
   const header = event.isMock ? "Results FINAL (MOCK)" : "Results FINAL";
   return {
     content: `🚨Samosa Stats ${header}🚨 ${DISCORD_ROLE_MENTION}`,
     embeds: [
       {
         title: `The results for ${event.name} are final!`,
-        description: `${lines.join("\n")}\n\nSee your picks: ${link(picksUrl)}\nLeaderboard: ${link(`${SITE_URL}/leaderboard`)}`,
+        description: `${lines.join("\n")}\n\nFull results: ${link(resultsUrl)}\nLeaderboard: ${link(`${SITE_URL}/leaderboard`)}`,
         color: DISCORD_EMBED_COLOR,
       },
     ],

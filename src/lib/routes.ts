@@ -8,6 +8,7 @@ export const ROUTES = {
   SETTINGS: "/settings",
   PICKS: "/picks",
   SCORES: "/scores",
+  RESULTS: "/results",
 };
 
 export function getPicksRoute(eventCode: string) {
@@ -16,4 +17,9 @@ export function getPicksRoute(eventCode: string) {
 
 export function getEventScoresRoute(eventId: string) {
   return `${ROUTES.SCORES}/${eventId}`;
+}
+
+/** The player results page of an event. `/scores` is the admin page. */
+export function getEventResultsRoute(eventCode: string) {
+  return `${ROUTES.RESULTS}/${eventCode}`;
 }

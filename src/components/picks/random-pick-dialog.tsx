@@ -48,7 +48,7 @@ export default function RandomPickDialog({
               {({ isPending }) => (
                 <>
                   {isPending ? <Spinner color="current" size="sm" /> : null}
-                  {isPending ? "Submitting" : "Submit random pick"}
+                  {isPending ? "Submitting" : "Submit"}
                 </>
               )}
             </Button>

@@ -61,7 +61,7 @@ describe("getResultsDiscordMessage", () => {
     expect(message.content).toBe("🚨Samosa Stats Results FINAL🚨 <@&1226682262070890587>");
     expect(message.embeds[0].description).toBe(
       "🥇 **Alpha** · 20 points\n🥈 **Bravo** · 12 points\n🥈 **Charlie** · 12 points\n\n" +
-        "See your picks: [samosastats.com/picks/onwin](https://samosastats.com/picks/onwin)\n" +
+        "Full results: [samosastats.com/results/onwin](https://samosastats.com/results/onwin)\n" +
         "Leaderboard: [samosastats.com/leaderboard](https://samosastats.com/leaderboard)",
     );
   });

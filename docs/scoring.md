@@ -281,11 +281,23 @@ Event results are **draft** until an admin finalizes them on the event's Scores 
 - **Calculate winners** also saves all of the event's TBA awards. The award deduction uses the winners of the season's deduction award from these.
 - **Finalize** saves each submission's score, line items and chosen categories in `eventScores`, and the values used in `eventResults.final`. Winners are then locked: manual winners and Calculate winners are refused.
 - Finalize is refused until the event is COMPLETE, the season has a deduction award, the awards are loaded, every chosen (not global) category whose winners come from a data rule or a script has winners and every global category that has winners has a points formula that gives a value.
-- **Discord:** Finalize posts the top 3 event ranks to Discord, with 🥇, 🥈 and 🥉, and links to the player's picks (`/picks/{eventCode}`) and the leaderboard (`events.announceFinalResults`). Tied submissions share a rank and a medal. A failed post is logged and does not undo Finalize. Reopen and Finalize again posts again.
+- **Discord:** Finalize posts the top 3 event ranks to Discord, with 🥇, 🥈 and 🥉, and links to the event's results page (`/results/{eventCode}`) and the leaderboard (`events.announceFinalResults`). Tied submissions share a rank and a medal. A failed post is logged and does not undo Finalize. Reopen and Finalize again posts again.
 - **Adjustment:** while the results are draft, an admin can add a whole number from -1000 to 1000 to any submission's event score, on the Scores page. It needs no reason. It shows as an "Admin adjustment" line item and is saved with the scores at Finalize (`scoreAdjustments`). To change it after Finalize, reopen the results.
 - **Reopen** deletes the saved scores and makes the results draft again.
 
 A change to the deduction award does not change a final event, because its scores are saved.
+
+### Player results page
+
+`/results/{eventCode}` shows an event to approved players (`playerResults.getForEvent`). The Dashboard links to it when the event is ONGOING or COMPLETE. What it shows depends on the event:
+
+| State | When | Shows |
+|---|---|---|
+| Hidden | Before the event is ONGOING | Nothing. Picks are secret |
+| Picks | From ONGOING until Finalize | Every submission's teams and categories |
+| Final | After Finalize | Ranks, scores, line items, category winners and the deduction award |
+
+Players never see draft scores or draft winners. Final values come from the saved scores, so a later change to a category's setup does not change them. The code is in `convex/playerResults.ts` and `convex/lib/results/`.
 
 ## Standings
 

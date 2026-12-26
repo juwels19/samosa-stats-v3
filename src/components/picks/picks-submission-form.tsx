@@ -3,8 +3,11 @@
 import { useState } from "react";
 import { Alert, toast } from "@heroui/react";
 import { useMutation } from "convex/react";
+import Link from "next/link";
 
+import { getEventResultsRoute } from "@/lib/routes";
 import { api } from "../../../convex/_generated/api";
+import { arePicksPublic } from "../../../convex/lib/picks/pick_permissions";
 import EventStatusChip from "../events/event-status-chip";
 import { formatEventDate } from "../events/utils";
 import CategorySelection from "./category-selection";
@@ -101,7 +104,20 @@ export default function PicksSubmissionForm({
         <Alert status="warning">
           <Alert.Indicator />
           <Alert.Content>
-            <Alert.Description>{submitState.disabledReason}</Alert.Description>
+            <Alert.Description>
+              {submitState.disabledReason}
+              {arePicksPublic(data.event.status) ? (
+                <>
+                  {" "}
+                  <Link
+                    href={getEventResultsRoute(data.event.eventCode)}
+                    className="font-medium text-foreground underline underline-offset-4"
+                  >
+                    See the results
+                  </Link>
+                </>
+              ) : null}
+            </Alert.Description>
           </Alert.Content>
         </Alert>
       ) : null}

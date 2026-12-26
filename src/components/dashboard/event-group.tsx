@@ -1,7 +1,8 @@
 import { CheckIcon, ChevronRightIcon } from "lucide-react";
 import Link from "next/link";
-import { getPicksRoute } from "@/lib/routes";
+import { getEventResultsRoute, getPicksRoute } from "@/lib/routes";
 import { cn } from "@/lib/utils";
+import { arePicksPublic } from "../../../convex/lib/picks/pick_permissions";
 import {
   type DashboardEvent,
   formatDateRange,
@@ -54,7 +55,11 @@ function EventRow({ event }: { event: DashboardEvent }) {
 
   return (
     <Link
-      href={getPicksRoute(event.eventCode)}
+      href={
+        arePicksPublic(event.status)
+          ? getEventResultsRoute(event.eventCode)
+          : getPicksRoute(event.eventCode)
+      }
       className={cn(
         rowClass,
         "transition-colors duration-150 ease-out hover:bg-surface-hover active:bg-surface-hover",
