@@ -1,4 +1,4 @@
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 
 import { mutation, query } from "./_generated/server";
 import { getDisplayNameSuggestionSettings } from "./lib/ai_settings";
@@ -13,7 +13,7 @@ export const get = query({
   handler: async (ctx) => {
     const currentUser = await getCurrentUser(ctx);
     if (!currentUser?.isAdmin) {
-      throw new Error("Only admins can view AI settings.");
+      throw new ConvexError("Only admins can view AI settings.");
     }
     return { displayNameSuggestions: await getDisplayNameSuggestionSettings(ctx) };
   },
@@ -32,7 +32,7 @@ export const setDisplayNameSuggestions = mutation({
   handler: async (ctx, args) => {
     const currentUser = await getCurrentUser(ctx);
     if (!currentUser?.isAdmin) {
-      throw new Error("Only admins can change AI settings.");
+      throw new ConvexError("Only admins can change AI settings.");
     }
     const settings = await ctx.db.query("aiSettings").first();
     const displayNameSuggestions = { enabled: args.enabled };

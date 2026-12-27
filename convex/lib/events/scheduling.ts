@@ -1,3 +1,4 @@
+import { ConvexError } from "convex/values";
 import {
   addDays,
   format,
@@ -134,7 +135,7 @@ function parseEventDate(date: string, label: string) {
   const parsedDate = parseISO(date.trim().slice(0, 10));
 
   if (!isValid(parsedDate)) {
-    throw new Error(`Invalid event ${label}.`);
+    throw new ConvexError(`Invalid event ${label}.`);
   }
 
   return parsedDate;

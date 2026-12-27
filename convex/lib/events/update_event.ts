@@ -1,3 +1,5 @@
+import { ConvexError } from "convex/values";
+
 import type { Doc } from "../../_generated/dataModel";
 import type { MutationCtx } from "../../_generated/server";
 import { cancelEventJobs } from "./delete_event";
@@ -20,7 +22,7 @@ export async function moveEventDates(
 ) {
   if (isSameDay(event.startDate, startDate) && isSameDay(event.endDate, endDate)) return;
   if (event.mock !== undefined) {
-    throw new Error("A mock event's dates can't change.");
+    throw new ConvexError("A mock event's dates can't change.");
   }
 
   const transitionTimestamps = getEventStatusTransitionTimestamps({ startDate, endDate });

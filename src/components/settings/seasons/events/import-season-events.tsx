@@ -9,7 +9,10 @@ import { useState } from "react";
 import { DIALOG_FOOTER_CLASS } from "@/components/common/dialog-footer";
 import { formatDateRange } from "@/components/events/utils";
 import { eventPickCountsSchema } from "@/components/events/constants";
-import { getEventsForYear, getTeamsForYearAndCode, type FrcSeasonEvent } from "@/lib/fetch/frc-events";
+import { fromActionResult } from "@/lib/action-result";
+import { loadSeasonEvents, loadTeams } from "@/lib/actions/frc-events";
+import type { FrcSeasonEvent } from "@/lib/fetch/frc-events";
+import { getErrorMessage } from "@/lib/get-error-message";
 import { cn } from "@/lib/utils";
 import { api } from "../../../../../convex/_generated/api";
 import type { Doc, Id } from "../../../../../convex/_generated/dataModel";
@@ -45,7 +48,8 @@ export default function ImportSeasonEvents({
 
   const eventsQuery = useQuery({
     queryKey: ["frc-season-events", year, scope],
-    queryFn: () => getEventsForYear({ year: year!, districtCode: scope === "ONT" ? "ONT" : null }),
+    queryFn: () => 
+      fromActionResult(loadSeasonEvents({ year: year!, districtCode: scope === "ONT" ? "ONT" : null })),
     enabled: open && year !== null,
   });
   const events = eventsQuery.data ?? [];
@@ -107,7 +111,7 @@ export default function ImportSeasonEvents({
   async function importOne(event: FrcSeasonEvent) {
     let teams: { name: string; number: number }[] = [];
     try {
-      teams = await getTeamsForYearAndCode({ year: year!, eventCode: event.eventCode });
+      teams = await fromActionResult(loadTeams({ year: year!, eventCode: event.eventCode }));
     } catch {
       // Team lists are often published late. Teams can be loaded later with Refresh teams.
     }
@@ -139,7 +143,7 @@ export default function ImportSeasonEvents({
         } catch (error) {
           failed.push({
             code: event.eventCode,
-            message: error instanceof Error ? error.message : "Not saved.",
+            message: getErrorMessage(error),
           });
         }
         done += 1;
@@ -285,10 +289,10 @@ export default function ImportSeasonEvents({
                   </SearchField>
                 ) : null}
 
-                {eventsQuery.error instanceof Error ? (
+                {eventsQuery.isError ? (
                   <p role="alert" className="flex gap-2 rounded-2xl bg-danger-soft p-3 text-sm text-danger-soft-foreground">
                     <TriangleAlertIcon className="mt-0.5 size-4 shrink-0" aria-hidden />
-                    {eventsQuery.error.message}
+                    {getErrorMessage(eventsQuery.error)}
                   </p>
                 ) : null}
 

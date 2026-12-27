@@ -5,6 +5,7 @@ import { useMutation, useQuery } from "convex/react";
 import { useState } from "react";
 import { DIALOG_FOOTER_CLASS } from "@/components/common/dialog-footer";
 import { useCurrentUser } from "@/hooks/use-current-user";
+import { getErrorMessage } from "@/lib/get-error-message";
 import { api } from "../../../../../convex/_generated/api";
 import type { Id } from "../../../../../convex/_generated/dataModel";
 import AddSeasonForm from "./add-season-form";
@@ -66,7 +67,7 @@ export default function SeasonsList() {
       toast.success("Active season changed");
     } catch (error) {
       toast.danger("Active season not changed", {
-        description: error instanceof Error ? error.message : "Try again.",
+        description: getErrorMessage(error),
       });
     } finally {
       setPendingId(null);

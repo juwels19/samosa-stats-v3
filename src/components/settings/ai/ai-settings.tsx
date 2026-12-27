@@ -6,6 +6,7 @@ import { useState } from "react";
 
 import SettingsPageHeader from "@/components/settings/common/settings-page-header";
 import { useCurrentUser } from "@/hooks/use-current-user";
+import { getErrorMessage } from "@/lib/get-error-message";
 import { api } from "../../../../convex/_generated/api";
 
 /** Admin settings for AI features. Changes apply to the next request. */
@@ -46,7 +47,7 @@ function DisplayNameSuggestionsCard({ saved }: { saved: { enabled: boolean } }) 
       toast.success("Name suggestions saved");
     } catch (error) {
       toast.danger("Name suggestions not saved", {
-        description: error instanceof Error ? error.message : "Try again.",
+        description: getErrorMessage(error),
       });
       setIsSaving(false);
     }

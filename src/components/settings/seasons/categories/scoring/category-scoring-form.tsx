@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 
 import SettingsPageHeader from "@/components/settings/common/settings-page-header";
+import { getErrorMessage } from "@/lib/get-error-message";
 import { api } from "../../../../../../convex/_generated/api";
 import type { Doc } from "../../../../../../convex/_generated/dataModel";
 import { parseGlobalValueFormula } from "../../../../../../convex/lib/scoring/global_value";
@@ -211,7 +212,7 @@ export default function CategoryScoringForm({
       toast.success("Scoring saved", { description: category.text });
     } catch (error) {
       toast.danger("Scoring not saved", {
-        description: error instanceof Error ? error.message : "Try again.",
+        description: getErrorMessage(error),
       });
     } finally {
       setIsSaving(false);

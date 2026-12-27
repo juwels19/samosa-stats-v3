@@ -9,10 +9,11 @@ import { useState } from "react";
 
 import { DIALOG_FOOTER_CLASS } from "@/components/common/dialog-footer";
 import EventStatusDot from "@/components/settings/seasons/events/event-status-dot";
+import { getErrorMessage } from "@/lib/get-error-message";
 import { getEventScoresRoute, getPicksRoute } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import { api } from "../../../../convex/_generated/api";
-import { errorMessage, MOCK_STEPS, type MockStep, type OverviewEvent } from "./types";
+import { MOCK_STEPS, type MockStep, type OverviewEvent } from "./types";
 
 const STATUS_ORDER = ["UPCOMING", "SUBMISSIONS_OPEN", "SUBMISSIONS_CLOSED", "ONGOING", "COMPLETE"];
 
@@ -52,7 +53,7 @@ export default function MockEventCard({
       await action();
       toast.success(success, { description: event.displayName });
     } catch (error) {
-      toast.danger("Action failed", { description: errorMessage(error) });
+      toast.danger("Action failed", { description: getErrorMessage(error) });
     } finally {
       setPending(null);
     }

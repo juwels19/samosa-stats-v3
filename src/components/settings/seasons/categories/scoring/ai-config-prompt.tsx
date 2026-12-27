@@ -14,6 +14,7 @@ import type { FunctionReturnType } from "convex/server";
 import { SparklesIcon } from "lucide-react";
 import { useState } from "react";
 
+import { getErrorMessage } from "@/lib/get-error-message";
 import { api } from "../../../../../../convex/_generated/api";
 import type { Id } from "../../../../../../convex/_generated/dataModel";
 
@@ -59,7 +60,7 @@ export default function AiConfigPrompt({
         code,
       );
     } catch (error) {
-      onError(error instanceof Error ? error.message : "Try again.");
+      onError(getErrorMessage(error));
     } finally {
       setIsGenerating(false);
     }

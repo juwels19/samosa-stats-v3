@@ -5,6 +5,7 @@ import { useMutation } from "convex/react";
 import { CheckCircle2Icon, DownloadIcon, FileUpIcon, Globe2Icon, TriangleAlertIcon } from "lucide-react";
 import { useRef, useState, type DragEvent } from "react";
 import { DIALOG_FOOTER_CLASS } from "@/components/common/dialog-footer";
+import { getErrorMessage } from "@/lib/get-error-message";
 import { cn } from "@/lib/utils";
 import { api } from "../../../../../convex/_generated/api";
 import {
@@ -102,7 +103,7 @@ export default function ImportCategories({
       handleOpenChange(false);
     } catch (error) {
       toast.danger("Categories not imported", {
-        description: error instanceof Error ? error.message : "Try again.",
+        description: getErrorMessage(error),
       });
       setIsImporting(false);
     }

@@ -9,8 +9,11 @@ import {
   TextField,
 } from "@heroui/react";
 import { QUERY_KEYS } from "@/constants/query-keys";
-import { getEventForYearAndCode } from "@/lib/fetch/frc-events";
+import { fromActionResult } from "@/lib/action-result";
+import { loadEvent } from "@/lib/actions/frc-events";
+import { getErrorMessage } from "@/lib/get-error-message";
 import { useQuery } from "@tanstack/react-query";
+import { ConvexError } from "convex/values";
 import { useEffect } from "react";
 import type { Doc } from "../../../../../convex/_generated/dataModel";
 
@@ -39,13 +42,10 @@ export default function LoadEventStep({
     queryKey: [QUERY_KEYS.FrcEventsEvent, activeSeason?.year, eventCode],
     queryFn: async () => {
       if (activeSeason === null) {
-        throw new Error("Choose an active season before loading an event.");
+        throw new ConvexError("Choose an active season before loading an event.");
       }
 
-      return await getEventForYearAndCode({
-        year: activeSeason.year,
-        eventCode,
-      });
+      return await fromActionResult(loadEvent({ year: activeSeason.year, eventCode }));
     },
     enabled: shouldFetchEvent,
     retry: false,
@@ -111,7 +111,7 @@ export default function LoadEventStep({
       </div>
       <EventLoadStatus
         isLoading={eventQuery.isFetching}
-        error={eventQuery.error instanceof Error ? eventQuery.error : null}
+        error={eventQuery.isError ? getErrorMessage(eventQuery.error) : null}
         event={data.loadedEvent}
       />
       <EventPickCountsFields

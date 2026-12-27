@@ -1,4 +1,4 @@
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import type { Id } from "../../_generated/dataModel";
 import { mockEventValidator } from "../mocks/validators";
 import { categoryContentFields } from "../categories/validators";
@@ -101,35 +101,35 @@ export function validateEventFields({
   categories: Id<"categories">[];
 }) {
   if (name.length === 0) {
-    throw new Error("Official event name is required.");
+    throw new ConvexError("Official event name is required.");
   }
 
   if (displayName.length === 0) {
-    throw new Error("Display name is required.");
+    throw new ConvexError("Display name is required.");
   }
 
   if (eventCode.length === 0) {
-    throw new Error("Event code is required.");
+    throw new ConvexError("Event code is required.");
   }
 
   if (startDate.length === 0 || endDate.length === 0) {
-    throw new Error("Event dates are required.");
+    throw new ConvexError("Event dates are required.");
   }
 
   if (endDate.slice(0, 10) < startDate.slice(0, 10)) {
-    throw new Error("The end date must be on or after the start date.");
+    throw new ConvexError("The end date must be on or after the start date.");
   }
 
   if (numberOfTeamPicks <= BigInt(0)) {
-    throw new Error("Number of team picks must be greater than zero.");
+    throw new ConvexError("Number of team picks must be greater than zero.");
   }
 
   if (numberOfCategoryPicks <= BigInt(0)) {
-    throw new Error("Number of category picks must be greater than zero.");
+    throw new ConvexError("Number of category picks must be greater than zero.");
   }
 
   if (categories.length === 0) {
-    throw new Error("Select at least one category.");
+    throw new ConvexError("Select at least one category.");
   }
 }
 

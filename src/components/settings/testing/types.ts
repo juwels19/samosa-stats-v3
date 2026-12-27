@@ -15,10 +15,3 @@ export const MOCK_STEPS: { step: MockStep; label: string }[] = [
   { step: "ONGOING", label: "Start event" },
   { step: "COMPLETE", label: "Complete" },
 ];
-
-/** Gives a Convex error message without the request details. */
-export function errorMessage(error: unknown) {
-  if (!(error instanceof Error)) return "Try again.";
-  const match = /Uncaught Error: (.*?)(?:\n|$)/.exec(error.message);
-  return match?.[1] ?? error.message;
-}

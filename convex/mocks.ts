@@ -1,4 +1,4 @@
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import { formatInTimeZone } from "date-fns-tz";
 
 import { internal } from "./_generated/api";
@@ -47,14 +47,14 @@ const MESSAGE_LOG_LIMIT = 30;
 async function requireAdmin(ctx: QueryCtx | MutationCtx) {
   const currentUser = await getCurrentUser(ctx);
   if (!currentUser?.isAdmin) {
-    throw new Error("Only admins can use mock tools.");
+    throw new ConvexError("Only admins can use mock tools.");
   }
 }
 
 async function requireMockAdmin(ctx: QueryCtx | MutationCtx) {
   await requireAdmin(ctx);
   if (!areMocksEnabled()) {
-    throw new Error("Mocks are off on this deployment. Set MOCKS_ENABLED=true.");
+    throw new ConvexError("Mocks are off on this deployment. Set MOCKS_ENABLED=true.");
   }
 }
 
@@ -67,14 +67,14 @@ async function getMockUsers(ctx: QueryCtx | MutationCtx) {
 
 async function getEventOrThrow(ctx: QueryCtx | MutationCtx, eventId: Id<"events">) {
   const event = await ctx.db.get(eventId);
-  if (event === null) throw new Error("Event not found.");
+  if (event === null) throw new ConvexError("Event not found.");
   return event;
 }
 
 async function getMockEventOrThrow(ctx: MutationCtx, eventId: Id<"events">) {
   const event = await getEventOrThrow(ctx, eventId);
   if (event.mock === undefined) {
-    throw new Error("This action is only for mock events.");
+    throw new ConvexError("This action is only for mock events.");
   }
   return { ...event, mock: event.mock };
 }
@@ -169,7 +169,7 @@ export const addMockPicks = mutation({
   handler: async (ctx, args) => {
     await requireMockAdmin(ctx);
     if (!Number.isInteger(args.count) || args.count < 1 || args.count > MAX_MOCK_PICKS_PER_CALL) {
-      throw new Error(`Add 1 to ${MAX_MOCK_PICKS_PER_CALL} mock picks at a time.`);
+      throw new ConvexError(`Add 1 to ${MAX_MOCK_PICKS_PER_CALL} mock picks at a time.`);
     }
     const event = await getEventOrThrow(ctx, args.eventId);
 
@@ -192,7 +192,7 @@ export const addMockPicks = mutation({
     const categoryCount = Number(event.numberOfCategoryPicks);
 
     if (teamIds.length < teamCount || selectableIds.length < categoryCount) {
-      throw new Error("This event does not have enough teams or categories yet.");
+      throw new ConvexError("This event does not have enough teams or categories yet.");
     }
 
     const usersWithPicks = new Set(picks.map((pick) => pick.user));
@@ -271,7 +271,7 @@ export const createMockEvent = mutation({
     const intervalMinutes = checkInterval(args.intervalMinutes);
     const source = await getEventOrThrow(ctx, args.sourceEventId);
     if (source.mock !== undefined) {
-      throw new Error("Copy a real event, not a mock event.");
+      throw new ConvexError("Copy a real event, not a mock event.");
     }
 
     const seasonEvents = await ctx.db
@@ -317,7 +317,7 @@ function checkInterval(intervalMinutes: number) {
     intervalMinutes < MOCK_INTERVAL_MINUTES.min ||
     intervalMinutes > MOCK_INTERVAL_MINUTES.max
   ) {
-    throw new Error(
+    throw new ConvexError(
       `The interval must be ${MOCK_INTERVAL_MINUTES.min} to ${MOCK_INTERVAL_MINUTES.max} minutes.`,
     );
   }

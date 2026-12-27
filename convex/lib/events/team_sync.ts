@@ -1,3 +1,5 @@
+import { ConvexError } from "convex/values";
+
 import type { Id } from "../../_generated/dataModel";
 import type { MutationCtx } from "../../_generated/server";
 import type { EventStatus } from "./types";
@@ -77,7 +79,7 @@ function normalizeTeams(teams: EventTeamInput[]) {
 
   for (const team of teams) {
     if (!Number.isSafeInteger(team.number) || team.number <= 0) {
-      throw new Error("Team numbers must be positive whole numbers.");
+      throw new ConvexError("Team numbers must be positive whole numbers.");
     }
 
     if (teamsByNumber.has(team.number)) {

@@ -1,4 +1,4 @@
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 
 import type { Id } from "./_generated/dataModel";
 import { query } from "./_generated/server";
@@ -34,10 +34,10 @@ export const getLeaderboard = query({
   handler: async (ctx) => {
     const currentUser = await getCurrentUser(ctx);
     if (!currentUser) {
-      throw new Error("Sign in to view the leaderboard.");
+      throw new ConvexError("Sign in to view the leaderboard.");
     }
     if (!currentUser.isApproved && !currentUser.isAdmin) {
-      throw new Error("Approved access is required to view the leaderboard.");
+      throw new ConvexError("Approved access is required to view the leaderboard.");
     }
 
     const season = await getActiveSeason(ctx);

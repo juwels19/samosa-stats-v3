@@ -1,3 +1,4 @@
+import { ConvexError } from "convex/values";
 import { gateway, generateText } from "ai";
 
 import { MAX_PICK_DISPLAY_NAME_LENGTH } from "./constants";
@@ -71,7 +72,7 @@ export async function generateDisplayName(context: DisplayNameContext) {
 
   const name = cleanDisplayName(text);
   if (name === "") {
-    throw new Error("The model did not suggest a name. Try again.");
+    throw new ConvexError("The model did not suggest a name. Try again.");
   }
   return name;
 }

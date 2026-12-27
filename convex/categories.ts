@@ -1,4 +1,4 @@
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import { mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
 import { getCurrentUser } from "./users";
@@ -23,7 +23,7 @@ export const list = query({
     const currentUser = await getCurrentUser(ctx);
 
     if (!currentUser?.isAdmin) {
-      throw new Error("Only admins can view categories.");
+      throw new ConvexError("Only admins can view categories.");
     }
 
     const activeSeason = await getActiveSeason(ctx);
@@ -56,24 +56,24 @@ export const create = mutation({
     const currentUser = await getCurrentUser(ctx);
 
     if (!currentUser?.isAdmin) {
-      throw new Error("Only admins can create categories.");
+      throw new ConvexError("Only admins can create categories.");
     }
 
     const text = args.text.trim();
     const scoringDescription = args.scoringDescription?.trim();
 
     if (text.length === 0) {
-      throw new Error("Category text is required.");
+      throw new ConvexError("Category text is required.");
     }
 
     if (scoringDescription.length > MAX_SCORING_LENGTH) {
-      throw new Error(`Scoring description must be ${MAX_SCORING_LENGTH} characters or fewer.`);
+      throw new ConvexError(`Scoring description must be ${MAX_SCORING_LENGTH} characters or fewer.`);
     }
 
     const activeSeason = await getActiveSeason(ctx);
 
     if (activeSeason === null) {
-      throw new Error("Create an active season before adding categories.");
+      throw new ConvexError("Create an active season before adding categories.");
     }
 
     await assertCategoryDoesNotExistForSeason(ctx, text, activeSeason._id);
@@ -103,7 +103,7 @@ export const get = query({
     const currentUser = await getCurrentUser(ctx);
 
     if (!currentUser?.isAdmin) {
-      throw new Error("Only admins can view categories.");
+      throw new ConvexError("Only admins can view categories.");
     }
 
     const categoryId = ctx.db.normalizeId("categories", args.categoryId);
@@ -114,7 +114,7 @@ export const get = query({
 
     const season = await ctx.db.get(category.season);
     if (season === null) {
-      throw new Error("The category's season was not found.");
+      throw new ConvexError("The category's season was not found.");
     }
 
     const events = await ctx.db
@@ -159,12 +159,12 @@ export const setWinnerSource = mutation({
     const currentUser = await getCurrentUser(ctx);
 
     if (!currentUser?.isAdmin) {
-      throw new Error("Only admins can change category scoring.");
+      throw new ConvexError("Only admins can change category scoring.");
     }
 
     const category = await ctx.db.get(args.categoryId);
     if (category === null) {
-      throw new Error("Category not found.");
+      throw new ConvexError("Category not found.");
     }
 
     const valuePatch =
@@ -172,14 +172,14 @@ export const setWinnerSource = mutation({
         ? {}
         : { valueFormula: checkValueFormula(category.isGlobal, args.valueFormula) };
     if (args.winnerSource.type === "leastUnique" && !category.isGlobal) {
-      throw new Error("Only a global category can use the least unique rule: it applies to every submission.");
+      throw new ConvexError("Only a global category can use the least unique rule: it applies to every submission.");
     }
     if (args.pointsSource !== undefined && !category.isGlobal) {
-      throw new Error("Only global categories have a points source.");
+      throw new ConvexError("Only global categories have a points source.");
     }
     const pointsSource = args.pointsSource ?? category.pointsSource;
     if (pointsSource === "manual" && category.isGlobal && args.winnerSource.type !== "manual") {
-      throw new Error("Per-team points need winners that an admin selects.");
+      throw new ConvexError("Per-team points need winners that an admin selects.");
     }
     const usesScript =
       args.winnerSource.type === "script" || (category.isGlobal && pointsSource === "script");
@@ -204,12 +204,12 @@ export const setWinnerSource = mutation({
 
     const season = await ctx.db.get(category.season);
     if (season === null) {
-      throw new Error("The category's season was not found.");
+      throw new ConvexError("The category's season was not found.");
     }
 
     const parsed = winnerConfigSchema.safeParse(args.winnerSource.config);
     if (!parsed.success) {
-      throw new Error(
+      throw new ConvexError(
         `The scoring config is not valid: ${parsed.error.issues
           .map((issue) => issue.message)
           .join(" ")}`,
@@ -218,7 +218,7 @@ export const setWinnerSource = mutation({
 
     const unknownFields = findUnknownFields(parsed.data, season.year);
     if (unknownFields.length > 0) {
-      throw new Error(
+      throw new ConvexError(
         `These fields do not exist in ${season.year}: ${unknownFields
           .map((issue) => `${issue.field} (${issue.measure})`)
           .join(", ")}.`,
@@ -241,12 +241,12 @@ function checkScript(
   script: { code: string; description: string } | undefined,
 ) {
   if (script === undefined) {
-    if (usesScript) throw new Error("Add a script: the winners or points come from it.");
+    if (usesScript) throw new ConvexError("Add a script: the winners or points come from it.");
     return {};
   }
   const issue = checkScriptCode(script.code);
   if (issue !== null) {
-    if (usesScript) throw new Error(issue);
+    if (usesScript) throw new ConvexError(issue);
     return {};
   }
   return {
@@ -263,16 +263,16 @@ const MAX_FORMULA_LENGTH = 200;
 /** Checks a value formula. Saved as written, so the admin sees their own text again. */
 function checkValueFormula(isGlobal: boolean, formula: string): string | undefined {
   if (!isGlobal) {
-    throw new Error("Only global categories have a value formula.");
+    throw new ConvexError("Only global categories have a value formula.");
   }
   const trimmed = formula.trim();
   if (trimmed === "") return undefined;
   if (trimmed.length > MAX_FORMULA_LENGTH) {
-    throw new Error(`The value formula must be ${MAX_FORMULA_LENGTH} characters or fewer.`);
+    throw new ConvexError(`The value formula must be ${MAX_FORMULA_LENGTH} characters or fewer.`);
   }
   const parsed = parseGlobalValueFormula(trimmed);
   if (!parsed.ok) {
-    throw new Error(`The value formula is not valid: ${parsed.message}`);
+    throw new ConvexError(`The value formula is not valid: ${parsed.message}`);
   }
   return trimmed;
 }
@@ -297,19 +297,19 @@ export const update = mutation({
   async handler(ctx, args) {
     const currentUser = await getCurrentUser(ctx);
     if (!currentUser?.isAdmin) {
-      throw new Error("Only admins can change categories.");
+      throw new ConvexError("Only admins can change categories.");
     }
     const category = await ctx.db.get(args.categoryId);
     if (category === null) {
-      throw new Error("Category not found.");
+      throw new ConvexError("Category not found.");
     }
     const text = args.text.trim();
     if (text.length === 0 || text.length > MAX_TEXT_LENGTH) {
-      throw new Error(`Category text must be 1 to ${MAX_TEXT_LENGTH} characters.`);
+      throw new ConvexError(`Category text must be 1 to ${MAX_TEXT_LENGTH} characters.`);
     }
     const scoringDescription = args.scoringDescription.trim();
     if (scoringDescription.length > MAX_SCORING_LENGTH) {
-      throw new Error(`Scoring description must be ${MAX_SCORING_LENGTH} characters or fewer.`);
+      throw new ConvexError(`Scoring description must be ${MAX_SCORING_LENGTH} characters or fewer.`);
     }
     await assertCategoryDoesNotExistForSeason(ctx, text, category.season, category._id);
     await saveCategoryVersion(
@@ -347,11 +347,11 @@ export const getVersions = query({
   handler: async (ctx, args) => {
     const currentUser = await getCurrentUser(ctx);
     if (!currentUser?.isAdmin) {
-      throw new Error("Only admins can view category versions.");
+      throw new ConvexError("Only admins can view category versions.");
     }
     const category = await ctx.db.get(args.categoryId);
     if (category === null) {
-      throw new Error("Category not found.");
+      throw new ConvexError("Category not found.");
     }
     const [saved, uses] = await Promise.all([
       ctx.db
@@ -395,11 +395,11 @@ export const moveEventToCurrentVersion = mutation({
   async handler(ctx, args) {
     const currentUser = await getCurrentUser(ctx);
     if (!currentUser?.isAdmin) {
-      throw new Error("Only admins can change categories.");
+      throw new ConvexError("Only admins can change categories.");
     }
     const event = await ctx.db.get(args.eventId);
     if (event === null) {
-      throw new Error("Event not found.");
+      throw new ConvexError("Event not found.");
     }
     await assertResultsNotFinal(ctx, event._id);
     const pinned = (await getPinnedVersions(ctx, event)).get(args.categoryId);
@@ -428,21 +428,21 @@ export const createMany = mutation({
     const currentUser = await getCurrentUser(ctx);
 
     if (!currentUser?.isAdmin) {
-      throw new Error("Only admins can create categories.");
+      throw new ConvexError("Only admins can create categories.");
     }
 
     if (args.categories.length === 0) {
-      throw new Error("Add at least one category.");
+      throw new ConvexError("Add at least one category.");
     }
 
     if (args.categories.length > MAX_BULK_CATEGORIES) {
-      throw new Error(`Import ${MAX_BULK_CATEGORIES} categories or fewer at a time.`);
+      throw new ConvexError(`Import ${MAX_BULK_CATEGORIES} categories or fewer at a time.`);
     }
 
     const activeSeason = await getActiveSeason(ctx);
 
     if (activeSeason === null) {
-      throw new Error("Create an active season before adding categories.");
+      throw new ConvexError("Create an active season before adding categories.");
     }
 
     const existing = await ctx.db
@@ -457,16 +457,16 @@ export const createMany = mutation({
       const row = index + 1;
 
       if (text.length === 0 || text.length > MAX_TEXT_LENGTH) {
-        throw new Error(`Row ${row}: category text must be 1 to ${MAX_TEXT_LENGTH} characters.`);
+        throw new ConvexError(`Row ${row}: category text must be 1 to ${MAX_TEXT_LENGTH} characters.`);
       }
       if (scoringDescription.length > MAX_SCORING_LENGTH) {
-        throw new Error(
+        throw new ConvexError(
           `Row ${row}: scoring description must be ${MAX_SCORING_LENGTH} characters or fewer.`,
         );
       }
       const key = normalizeCategoryText(text);
       if (seen.has(key)) {
-        throw new Error(`Row ${row}: category "${text}" already exists.`);
+        throw new ConvexError(`Row ${row}: category "${text}" already exists.`);
       }
       seen.add(key);
 
@@ -501,7 +501,7 @@ async function assertCategoryDoesNotExistForSeason(
     .collect();
 
   if (hasCategoryWithText(existingCategories.filter((row) => row._id !== exceptId), text)) {
-    throw new Error(`Category "${text}" already exists for the season.`);
+    throw new ConvexError(`Category "${text}" already exists for the season.`);
   }
 }
 

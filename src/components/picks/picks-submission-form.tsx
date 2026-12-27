@@ -5,6 +5,7 @@ import { Alert, toast } from "@heroui/react";
 import { useMutation } from "convex/react";
 import Link from "next/link";
 
+import { getErrorMessage } from "@/lib/get-error-message";
 import { getEventResultsRoute } from "@/lib/routes";
 import { api } from "../../../convex/_generated/api";
 import { arePicksPublic } from "../../../convex/lib/picks/pick_permissions";
@@ -86,9 +87,7 @@ export default function PicksSubmissionForm({
         toast.success("Picks saved.");
       }
     } catch (error) {
-      toast.danger(
-        error instanceof Error ? error.message : "Could not save picks.",
-      );
+      toast.danger("Picks not saved", { description: getErrorMessage(error) });
     } finally {
       setIsSubmitting(false);
     }

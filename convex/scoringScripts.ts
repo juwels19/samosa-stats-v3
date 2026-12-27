@@ -1,6 +1,6 @@
 "use node";
 
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 
 import { internal } from "./_generated/api";
 import { action, internalAction } from "./_generated/server";
@@ -18,10 +18,10 @@ const setsValidator = v.object({ winners: v.boolean(), points: v.boolean() });
 
 function checkSets(sets: { winners: boolean; points: boolean }, isGlobal: boolean) {
   if (!sets.winners && !sets.points) {
-    throw new Error("Choose what the script sets: winners, points or both.");
+    throw new ConvexError("Choose what the script sets: winners, points or both.");
   }
   if (sets.points && !isGlobal) {
-    throw new Error("Only global categories can take their points from a script.");
+    throw new ConvexError("Only global categories can take their points from a script.");
   }
 }
 
@@ -47,10 +47,10 @@ export const previewScript = action({
       categoryId: args.categoryId,
       eventCode: args.eventCode,
     });
-    if (!input.isAdmin) throw new Error("Only admins can run scoring scripts.");
+    if (!input.isAdmin) throw new ConvexError("Only admins can run scoring scripts.");
     checkSets(args.sets, input.isGlobal);
     const issue = checkScriptCode(args.code);
-    if (issue) throw new Error(issue);
+    if (issue) throw new ConvexError(issue);
 
     const context: ScriptContextData = input.context;
     const teamNumbers = new Set(input.teamNumbers);
@@ -97,11 +97,11 @@ export const generateScript = action({
       categoryId: args.categoryId,
       eventCode: args.eventCode,
     });
-    if (!input.isAdmin) throw new Error("Only admins can generate scoring scripts.");
+    if (!input.isAdmin) throw new ConvexError("Only admins can generate scoring scripts.");
     checkSets(args.sets, input.isGlobal);
     const description = args.description.trim();
     if (description.length === 0 || description.length > 1000) {
-      throw new Error("Describe the rule in 1 to 1000 characters.");
+      throw new ConvexError("Describe the rule in 1 to 1000 characters.");
     }
 
     const context: ScriptContextData = input.context;

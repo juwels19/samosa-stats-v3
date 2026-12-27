@@ -1,3 +1,4 @@
+import { ConvexError } from "convex/values";
 import * as z from "zod";
 
 import { getStatboticsBaseUrl } from "./statbotics";
@@ -84,7 +85,7 @@ export async function fetchApi(
   event: { year: number; eventCode: string },
 ): Promise<unknown> {
   const issue = checkApiPath(service, pathTemplate);
-  if (issue) throw new Error(issue);
+  if (issue) throw new ConvexError(issue);
   const path = resolveApiPath({ service, path: pathTemplate }, event);
 
   switch (service) {
@@ -95,7 +96,7 @@ export async function fetchApi(
     case "frcEvents": {
       const username = process.env.FRC_EVENTS_USERNAME;
       const token = process.env.FRC_EVENTS_API_TOKEN;
-      if (!username || !token) throw new Error("FRC Events API credentials are not set.");
+      if (!username || !token) throw new ConvexError("FRC Events API credentials are not set.");
       return await fetchJson(
         `${FRC_EVENTS_BASE_URL}${path}`,
         { Authorization: `Basic ${btoa(`${username}:${token}`)}` },
@@ -108,7 +109,7 @@ export async function fetchApi(
 async function fetchJson(url: string, headers: Record<string, string>, label: string) {
   const response = await fetch(url, { headers });
   if (!response.ok) {
-    throw new Error(`${label} returned ${response.status} for ${new URL(url).pathname}.`);
+    throw new ConvexError(`${label} returned ${response.status} for ${new URL(url).pathname}.`);
   }
   const data: unknown = await response.json();
   return data;

@@ -1,4 +1,4 @@
-import { v, type Infer } from "convex/values";
+import { ConvexError, type Infer, v } from "convex/values";
 
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
@@ -87,12 +87,12 @@ export const previewWinners = action({
   handler: async (ctx, args) => {
     const isAdmin = await ctx.runQuery(internal.scoring.currentUserIsAdmin, {});
     if (!isAdmin) {
-      throw new Error("Only admins can preview category winners.");
+      throw new ConvexError("Only admins can preview category winners.");
     }
 
     const parsed = winnerConfigSchema.safeParse(args.config);
     if (!parsed.success) {
-      throw new Error(
+      throw new ConvexError(
         `The scoring config is not valid: ${parsed.error.issues
           .map((issue) => issue.message)
           .join(" ")}`,
@@ -101,7 +101,7 @@ export const previewWinners = action({
 
     const eventCode = args.eventCode.trim();
     if (!/^[A-Za-z0-9]+$/.test(eventCode)) {
-      throw new Error("Enter a valid event code.");
+      throw new ConvexError("Enter a valid event code.");
     }
 
     return await runConfigOnEvent(parsed.data, { year: args.year, eventCode });
@@ -183,7 +183,7 @@ export const getEventScoring = query({
   handler: async (ctx, args) => {
     const currentUser = await getCurrentUser(ctx);
     if (!currentUser?.isAdmin) {
-      throw new Error("Only admins can view event scoring.");
+      throw new ConvexError("Only admins can view event scoring.");
     }
 
     const eventId = ctx.db.normalizeId("events", args.eventId);
@@ -194,7 +194,7 @@ export const getEventScoring = query({
 
     const season = await ctx.db.get(event.season);
     if (season === null) {
-      throw new Error("The event's season was not found.");
+      throw new ConvexError("The event's season was not found.");
     }
 
     const [categories, picks, winnerRows, teams, resultsStatus, pointsRows, pinned] = await Promise.all([
@@ -310,11 +310,11 @@ export const getCalculationInput = internalQuery({
     const currentUser = await getCurrentUser(ctx);
     const event = await ctx.db.get(args.eventId);
     if (event === null) {
-      throw new Error("Event not found.");
+      throw new ConvexError("Event not found.");
     }
     const season = await ctx.db.get(event.season);
     if (season === null) {
-      throw new Error("The event's season was not found.");
+      throw new ConvexError("The event's season was not found.");
     }
 
     const [categories, teams, resultsStatus] = await Promise.all([
@@ -396,13 +396,13 @@ export const calculateEventWinners = action({
       eventId: args.eventId,
     });
     if (!input.isAdmin) {
-      throw new Error("Only admins can calculate category winners.");
+      throw new ConvexError("Only admins can calculate category winners.");
     }
     if (input.isFinal) {
-      throw new Error("The results are final. Reopen them to calculate winners again.");
+      throw new ConvexError("The results are final. Reopen them to calculate winners again.");
     }
     if (input.teams.length === 0) {
-      throw new Error("Load the event's teams first.");
+      throw new ConvexError("Load the event's teams first.");
     }
     return await calculateWinners(ctx, args.eventId, input);
   },
@@ -516,19 +516,19 @@ export const setManualWinners = mutation({
   handler: async (ctx, args) => {
     const currentUser = await getCurrentUser(ctx);
     if (!currentUser?.isAdmin) {
-      throw new Error("Only admins can set category winners.");
+      throw new ConvexError("Only admins can set category winners.");
     }
 
     const event = await ctx.db.get(args.eventId);
     if (event === null) {
-      throw new Error("Event not found.");
+      throw new ConvexError("Event not found.");
     }
     const category = await getEventCategory(ctx, event, args.categoryId);
     if (category === null) {
-      throw new Error("The category is not offered at this event.");
+      throw new ConvexError("The category is not offered at this event.");
     }
     if (category.winnerSource?.type !== "manual") {
-      throw new Error("Only manual categories take winners from an admin.");
+      throw new ConvexError("Only manual categories take winners from an admin.");
     }
     await assertResultsNotFinal(ctx, event._id);
 
@@ -571,10 +571,10 @@ function checkTeamPoints(
   return winners.map((team) => {
     const points = byTeam.get(team);
     if (points === undefined) {
-      throw new Error(`Set the points of team ${team}.`);
+      throw new ConvexError(`Set the points of team ${team}.`);
     }
     if (!Number.isInteger(points) || Math.abs(points) > MAX_TEAM_POINTS) {
-      throw new Error(`Team ${team}'s points must be a whole number from -${MAX_TEAM_POINTS} to ${MAX_TEAM_POINTS}.`);
+      throw new ConvexError(`Team ${team}'s points must be a whole number from -${MAX_TEAM_POINTS} to ${MAX_TEAM_POINTS}.`);
     }
     return { team, points };
   });
@@ -592,11 +592,11 @@ export const getGenerationInput = internalQuery({
     const currentUser = await getCurrentUser(ctx);
     const category = await ctx.db.get(args.categoryId);
     if (category === null) {
-      throw new Error("Category not found.");
+      throw new ConvexError("Category not found.");
     }
     const season = await ctx.db.get(category.season);
     if (season === null) {
-      throw new Error("The category's season was not found.");
+      throw new ConvexError("The category's season was not found.");
     }
     return {
       isAdmin: currentUser?.isAdmin ?? false,
@@ -635,16 +635,16 @@ export const generateConfig = action({
       categoryId: args.categoryId,
     });
     if (!input.isAdmin) {
-      throw new Error("Only admins can generate scoring configs.");
+      throw new ConvexError("Only admins can generate scoring configs.");
     }
 
     const description = args.description.trim();
     if (description.length === 0 || description.length > 1000) {
-      throw new Error("Describe the rule in 1 to 1000 characters.");
+      throw new ConvexError("Describe the rule in 1 to 1000 characters.");
     }
     const eventCode = args.eventCode.trim();
     if (!/^[A-Za-z0-9]+$/.test(eventCode)) {
-      throw new Error("Enter a valid example event code.");
+      throw new ConvexError("Enter a valid example event code.");
     }
 
     return await generateWinnerConfig({

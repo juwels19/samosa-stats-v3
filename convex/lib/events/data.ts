@@ -1,3 +1,5 @@
+import { ConvexError } from "convex/values";
+
 import type { Doc, Id } from "../../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../../_generated/server";
 
@@ -21,7 +23,7 @@ export async function assertEventDoesNotExistForSeason(
     .unique();
 
   if (existingEvent !== null) {
-    throw new Error(`Event "${eventCode}" already exists for the active season.`);
+    throw new ConvexError(`Event "${eventCode}" already exists for the active season.`);
   }
 }
 
@@ -33,14 +35,14 @@ export async function assertCategoriesBelongToSeason(
   const uniqueCategoryIds = new Set(categoryIds);
 
   if (uniqueCategoryIds.size !== categoryIds.length) {
-    throw new Error("Selected categories must be unique.");
+    throw new ConvexError("Selected categories must be unique.");
   }
 
   for (const categoryId of uniqueCategoryIds) {
     const category = await ctx.db.get(categoryId);
 
     if (category === null || category.season !== seasonId) {
-      throw new Error("Selected categories must belong to the active season.");
+      throw new ConvexError("Selected categories must belong to the active season.");
     }
   }
 }
@@ -52,13 +54,13 @@ export async function getTeamSyncDetailsForEvent(
   const event = await ctx.db.get(eventId);
 
   if (event === null) {
-    throw new Error("Event not found.");
+    throw new ConvexError("Event not found.");
   }
 
   const season = await ctx.db.get(event.season);
 
   if (season === null) {
-    throw new Error("Event season not found.");
+    throw new ConvexError("Event season not found.");
   }
 
   return {

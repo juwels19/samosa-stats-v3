@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { DIALOG_FOOTER_CLASS } from "@/components/common/dialog-footer";
+import { getErrorMessage } from "@/lib/get-error-message";
 import { getEventScoresRoute } from "@/lib/routes";
 import { api } from "../../../../../convex/_generated/api";
 import type { Id } from "../../../../../convex/_generated/dataModel";
@@ -30,7 +31,7 @@ export default function DeleteEventDialog({
       onClose();
     } catch (error) {
       toast.danger("Event not deleted", {
-        description: error instanceof Error ? error.message : "Try again.",
+        description: getErrorMessage(error),
       });
       setIsDeleting(false);
     }

@@ -6,7 +6,7 @@ import {
   type QueryCtx,
 } from "./_generated/server";
 import { UserJSON } from "@clerk/backend";
-import { v, Validator } from "convex/values";
+import { ConvexError, v, Validator } from "convex/values";
 import { canApproveUsers, getRoleFlags, getUserRole, USER_ROLES } from "./lib/roles";
 
 const waitlistStatusValidator = v.union(
@@ -184,7 +184,7 @@ export const setWaitlistApproval = mutation({
     const currentUser = await getCurrentUser(ctx);
 
     if (!canApproveUsers(currentUser)) {
-      throw new Error("Only admins and approvers can update waitlist approvals.");
+      throw new ConvexError("Only admins and approvers can update waitlist approvals.");
     }
 
     return await upsertWaitlistUser(ctx, {
@@ -214,7 +214,7 @@ export const listWithRoles = query({
   handler: async (ctx) => {
     const currentUser = await getCurrentUser(ctx);
     if (!currentUser?.isAdmin) {
-      throw new Error("Only admins can view user roles.");
+      throw new ConvexError("Only admins can view user roles.");
     }
 
     const users = await ctx.db.query("users").collect();
@@ -245,18 +245,18 @@ export const setRole = mutation({
   async handler(ctx, { userId, role }) {
     const currentUser = await getCurrentUser(ctx);
     if (!currentUser?.isAdmin) {
-      throw new Error("Only admins can change user roles.");
+      throw new ConvexError("Only admins can change user roles.");
     }
     if (userId === currentUser._id) {
-      throw new Error("You can't change your own role.");
+      throw new ConvexError("You can't change your own role.");
     }
 
     const user = await ctx.db.get(userId);
     if (user === null || user.isMock === true) {
-      throw new Error("The user doesn't exist.");
+      throw new ConvexError("The user doesn't exist.");
     }
     if (role !== "player" && !user.isAdmin && !user.isApproved) {
-      throw new Error("Approve the user before you give them a role.");
+      throw new ConvexError("Approve the user before you give them a role.");
     }
 
     await ctx.db.patch(userId, getRoleFlags(role));

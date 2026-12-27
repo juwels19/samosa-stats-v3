@@ -1,3 +1,5 @@
+import { ConvexError } from "convex/values";
+
 import type { EventStatus } from "../events/types";
 
 /**
@@ -39,15 +41,15 @@ export function assertCanSubmitPick({
   if (isRandom ? canSubmitRandom : canSubmitManual) return;
 
   if (status !== "SUBMISSIONS_OPEN" && status !== "SUBMISSIONS_CLOSED") {
-    throw new Error("Pick submissions are not open for this event.");
+    throw new ConvexError("Pick submissions are not open for this event.");
   }
   if (existingPick?.isRandom) {
-    throw new Error("You submitted a random pick for this event. You can't change it.");
+    throw new ConvexError("You submitted a random pick for this event. You can't change it.");
   }
   if (existingPick !== null) {
-    throw new Error("Submissions are closed. You can't change your picks.");
+    throw new ConvexError("Submissions are closed. You can't change your picks.");
   }
-  throw new Error("Only random picks can be submitted after submissions close.");
+  throw new ConvexError("Only random picks can be submitted after submissions close.");
 }
 
 /** Other players' picks are secret until no one can submit any more. */

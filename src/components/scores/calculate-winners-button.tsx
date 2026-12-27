@@ -5,6 +5,7 @@ import { useAction } from "convex/react";
 import { RefreshCwIcon } from "lucide-react";
 import { useState } from "react";
 
+import { getErrorMessage } from "@/lib/get-error-message";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 
@@ -37,7 +38,7 @@ export default function CalculateWinnersButton({
       }
     } catch (error) {
       toast.danger("Winners not calculated", {
-        description: error instanceof Error ? error.message : "Try again.",
+        description: getErrorMessage(error),
       });
     } finally {
       setIsRunning(false);

@@ -19,6 +19,7 @@ import { useState } from "react";
 import { DIALOG_FOOTER_CLASS } from "@/components/common/dialog-footer";
 import { EVENT_STATUS_LABELS } from "@/components/events/constants";
 import { formatEasternTime } from "@/components/events/utils";
+import { getErrorMessage } from "@/lib/get-error-message";
 import { api } from "../../../../../convex/_generated/api";
 import type { Doc } from "../../../../../convex/_generated/dataModel";
 import { getStatusChangeIssue, isAnnouncedStatus } from "../../../../../convex/lib/events/status_rules";
@@ -73,7 +74,7 @@ export default function ChangeStatusDialog({
       onClose();
     } catch (error) {
       toast.danger("Status not changed", {
-        description: error instanceof Error ? error.message : "Try again.",
+        description: getErrorMessage(error),
       });
       setIsSaving(false);
     }

@@ -1,4 +1,4 @@
-import { v, type Infer } from "convex/values";
+import { ConvexError, type Infer, v } from "convex/values";
 
 import type { Doc, Id } from "./_generated/dataModel";
 import { query, type QueryCtx } from "./_generated/server";
@@ -80,10 +80,10 @@ export const get = query({
   handler: async (ctx, args) => {
     const currentUser = await getCurrentUser(ctx);
     if (!currentUser) {
-      throw new Error("Sign in to view a player's history.");
+      throw new ConvexError("Sign in to view a player's history.");
     }
     if (!currentUser.isApproved && !currentUser.isAdmin) {
-      throw new Error("Approved access is required to view a player's history.");
+      throw new ConvexError("Approved access is required to view a player's history.");
     }
 
     const userId =

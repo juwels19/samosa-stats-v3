@@ -6,11 +6,12 @@ import { PlusIcon, Trash2Icon } from "lucide-react";
 import { useState } from "react";
 
 import OptionSelect from "@/components/settings/seasons/categories/scoring/option-select";
+import { getErrorMessage } from "@/lib/get-error-message";
 import { api } from "../../../../convex/_generated/api";
 import type { Id } from "../../../../convex/_generated/dataModel";
 import CountField from "./count-field";
 import Section from "./section";
-import { errorMessage, type MocksOverview } from "./types";
+import type { MocksOverview } from "./types";
 
 const MAX_PICKS = 50;
 
@@ -38,7 +39,7 @@ export default function MockPicksSection({ data }: { data: MocksOverview }) {
       }
     } catch (error) {
       toast.danger(kind === "add" ? "Mock picks not added" : "Mock picks not removed", {
-        description: errorMessage(error),
+        description: getErrorMessage(error),
       });
     } finally {
       setPending(null);

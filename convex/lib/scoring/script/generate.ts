@@ -1,3 +1,4 @@
+import { ConvexError } from "convex/values";
 import { gateway, generateText, isStepCount, Output, tool } from "ai";
 import * as z from "zod";
 
@@ -98,7 +99,7 @@ export async function generateScoringScript({
       stopWhen: isStepCount(20),
     });
 
-    if (!output) throw new Error("The model did not return a script. Try again.");
+    if (!output) throw new ConvexError("The model did not return a script. Try again.");
     if (output.status === "unsupported" || output.code === null) {
       return {
         status: "unsupported",
@@ -117,7 +118,7 @@ export async function generateScoringScript({
     }\n\nLast script:\n${output.code}`;
   }
 
-  throw new Error("The model could not write a script that runs. Change the rule and try again.");
+  throw new ConvexError("The model could not write a script that runs. Change the rule and try again.");
 }
 
 function getScriptInstructions({

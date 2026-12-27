@@ -21,6 +21,7 @@ import { Controller, useForm } from "react-hook-form";
 import * as z from "zod";
 
 import { DIALOG_FOOTER_CLASS } from "@/components/common/dialog-footer";
+import { getErrorMessage } from "@/lib/get-error-message";
 import { api } from "../../../../../convex/_generated/api";
 import { createCategoryFormSchema } from "./constants";
 
@@ -64,7 +65,7 @@ export default function CreateCategory({
       handleOpenChange(false);
     } catch (error) {
       toast.danger("Category not saved", {
-        description: error instanceof Error ? error.message : "Try again.",
+        description: getErrorMessage(error),
       });
     }
   };

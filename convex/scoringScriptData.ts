@@ -1,4 +1,4 @@
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 
 import { internalMutation, internalQuery } from "./_generated/server";
 import { getEventCategories, getEventCategory } from "./lib/categories/versions";
@@ -27,9 +27,9 @@ export const getExampleInput = internalQuery({
   handler: async (ctx, args) => {
     const currentUser = await getCurrentUser(ctx);
     const category = await ctx.db.get(args.categoryId);
-    if (category === null) throw new Error("Category not found.");
+    if (category === null) throw new ConvexError("Category not found.");
     const season = await ctx.db.get(category.season);
-    if (season === null) throw new Error("The category's season was not found.");
+    if (season === null) throw new ConvexError("The category's season was not found.");
 
     const code = args.eventCode.trim().toUpperCase();
     const event = await ctx.db
@@ -37,10 +37,10 @@ export const getExampleInput = internalQuery({
       .withIndex("bySeasonAndEventCode", (q) => q.eq("season", season._id).eq("eventCode", code))
       .first();
     if (event === null) {
-      throw new Error(`No ${season.year} event has the code ${code.toLowerCase()}. Scripts test on an event in the app, with its picks.`);
+      throw new ConvexError(`No ${season.year} event has the code ${code.toLowerCase()}. Scripts test on an event in the app, with its picks.`);
     }
     if (!event.categories.includes(category._id)) {
-      throw new Error(`${event.displayName} does not offer this category.`);
+      throw new ConvexError(`${event.displayName} does not offer this category.`);
     }
 
     const [context, teams] = await Promise.all([
@@ -76,7 +76,7 @@ export const getEventScriptInputs = internalQuery({
   }),
   handler: async (ctx, args) => {
     const event = await ctx.db.get(args.eventId);
-    if (event === null) throw new Error("Event not found.");
+    if (event === null) throw new ConvexError("Event not found.");
     const [categories, teams, status] = await Promise.all([
       getEventCategories(ctx, event),
       getEventTeams(ctx, event._id),

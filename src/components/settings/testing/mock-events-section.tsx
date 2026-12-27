@@ -6,12 +6,13 @@ import { CopyPlusIcon } from "lucide-react";
 import { useState } from "react";
 
 import OptionSelect from "@/components/settings/seasons/categories/scoring/option-select";
+import { getErrorMessage } from "@/lib/get-error-message";
 import { api } from "../../../../convex/_generated/api";
 import type { Id } from "../../../../convex/_generated/dataModel";
 import CountField from "./count-field";
 import MockEventCard from "./mock-event-card";
 import Section from "./section";
-import { errorMessage, type MocksOverview } from "./types";
+import type { MocksOverview } from "./types";
 
 const INTERVAL = { min: 1, max: 60 };
 
@@ -38,7 +39,7 @@ export default function MockEventsSection({ data }: { data: MocksOverview }) {
         description: `Submissions open in ${interval} ${interval === 1 ? "minute" : "minutes"}.`,
       });
     } catch (error) {
-      toast.danger("Mock event not created", { description: errorMessage(error) });
+      toast.danger("Mock event not created", { description: getErrorMessage(error) });
     } finally {
       setIsCreating(false);
     }

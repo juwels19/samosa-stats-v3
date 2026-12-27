@@ -1,3 +1,5 @@
+import { ConvexError } from "convex/values";
+
 import type { Doc, Id } from "../../../_generated/dataModel";
 import type { QueryCtx } from "../../../_generated/server";
 import { getDataEventCode } from "../../events/data";
@@ -25,7 +27,7 @@ export async function loadScriptContext(
     ctx.db.query("categoryWinners").withIndex("byEvent", (q) => q.eq("event", event._id)).collect(),
     getEventResultsRow(ctx, event._id),
   ]);
-  if (season === null) throw new Error("The event's season was not found.");
+  if (season === null) throw new ConvexError("The event's season was not found.");
 
   const categoriesById = new Map(categories.map((row) => [row._id, row]));
   const chosenIds = categories.filter((row) => !row.isGlobal).map((row) => row._id);

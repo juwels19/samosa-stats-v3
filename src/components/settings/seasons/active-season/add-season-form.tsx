@@ -6,7 +6,9 @@ import { useMutation } from "convex/react";
 import { CheckCircle2Icon } from "lucide-react";
 import { useState } from "react";
 import { QUERY_KEYS } from "@/constants/query-keys";
-import { getGameNameForYear } from "@/lib/fetch/frc-events";
+import { fromActionResult } from "@/lib/action-result";
+import { loadGameName } from "@/lib/actions/frc-events";
+import { getErrorMessage } from "@/lib/get-error-message";
 import { api } from "../../../../../convex/_generated/api";
 
 /** Year field with a live FRC Events lookup for the game name. */
@@ -21,7 +23,7 @@ export default function AddSeasonForm({ existingYears }: { existingYears: number
 
   const lookup = useQuery({
     queryKey: [QUERY_KEYS.FrcEventsGameName, trimmedYear],
-    queryFn: () => getGameNameForYear(trimmedYear),
+    queryFn: () => fromActionResult(loadGameName(trimmedYear)),
     enabled: isYear && !isDuplicate,
     retry: false,
   });
@@ -29,8 +31,8 @@ export default function AddSeasonForm({ existingYears }: { existingYears: number
   const gameName = isYear && !isDuplicate ? lookup.data : undefined;
   const error = isDuplicate
     ? `${trimmedYear} is already saved.`
-    : isYear && lookup.error instanceof Error
-      ? lookup.error.message
+    : isYear && lookup.isError
+      ? getErrorMessage(lookup.error)
       : null;
 
   async function handleSubmit() {
@@ -42,7 +44,7 @@ export default function AddSeasonForm({ existingYears }: { existingYears: number
       setYear("");
     } catch (e) {
       toast.danger("Season not saved", {
-        description: e instanceof Error ? e.message : "Try again.",
+        description: getErrorMessage(e),
       });
     } finally {
       setIsSaving(false);

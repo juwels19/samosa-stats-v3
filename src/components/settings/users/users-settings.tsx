@@ -18,6 +18,7 @@ import { useState } from "react";
 import { DIALOG_FOOTER_CLASS } from "@/components/common/dialog-footer";
 import SettingsPageHeader from "@/components/settings/common/settings-page-header";
 import { useCurrentUser } from "@/hooks/use-current-user";
+import { getErrorMessage } from "@/lib/get-error-message";
 import { api } from "../../../../convex/_generated/api";
 import type { Id } from "../../../../convex/_generated/dataModel";
 import type { UserRole } from "../../../../convex/lib/roles";
@@ -61,7 +62,7 @@ export default function UsersSettings() {
       toast.success(`${displayName(user)} is now ${role === "player" ? "a" : "an"} ${roleLabel(role).toLowerCase()}`);
     } catch (error) {
       toast.danger("Role not changed", {
-        description: error instanceof Error ? error.message : "Try again.",
+        description: getErrorMessage(error),
       });
     } finally {
       setPendingId(null);

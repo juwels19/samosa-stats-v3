@@ -1,3 +1,5 @@
+import { ConvexError } from "convex/values";
+
 import type { Doc, Id } from "../../_generated/dataModel";
 import { MAX_PICK_DISPLAY_NAME_LENGTH } from "./constants";
 
@@ -50,7 +52,7 @@ export function validatePickSubmission({
     displayName !== undefined &&
     displayName.length > MAX_PICK_DISPLAY_NAME_LENGTH
   ) {
-    throw new Error("Display name must be 250 characters or fewer.");
+    throw new ConvexError("Display name must be 250 characters or fewer.");
   }
 }
 
@@ -64,7 +66,7 @@ function validateExactCount({
   requiredCount: bigint;
 }) {
   if (BigInt(selectedCount) !== requiredCount) {
-    throw new Error(
+    throw new ConvexError(
       `Select exactly ${requiredCount.toString()} ${label} ${
         requiredCount === BigInt(1) ? "pick" : "picks"
       }.`,
@@ -74,7 +76,7 @@ function validateExactCount({
 
 function validateUniqueIds<TId extends string>(ids: TId[], message: string) {
   if (new Set(ids).size !== ids.length) {
-    throw new Error(message);
+    throw new ConvexError(message);
   }
 }
 
@@ -86,7 +88,7 @@ function validateIdsBelongToEvent<TId extends string>(
   const availableIdSet = new Set(availableIds);
 
   if (selectedIds.some((selectedId) => !availableIdSet.has(selectedId))) {
-    throw new Error(message);
+    throw new ConvexError(message);
   }
 }
 
@@ -97,6 +99,6 @@ function validateNoGlobalCategoriesSelected(
   const globalCategoryIdSet = new Set(globalCategoryIds);
 
   if (categoryIds.some((categoryId) => globalCategoryIdSet.has(categoryId))) {
-    throw new Error("Global categories cannot be selected.");
+    throw new ConvexError("Global categories cannot be selected.");
   }
 }

@@ -1,4 +1,4 @@
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
@@ -38,11 +38,11 @@ export const getForEventSubmission = query({
     const currentUser = await getCurrentUser(ctx);
 
     if (!currentUser) {
-      throw new Error("Sign in to submit picks.");
+      throw new ConvexError("Sign in to submit picks.");
     }
 
     if (!currentUser.isApproved && !currentUser.isAdmin) {
-      throw new Error("Approved access is required to submit picks.");
+      throw new ConvexError("Approved access is required to submit picks.");
     }
 
     return await getEventSubmissionData(ctx, {
@@ -94,13 +94,13 @@ export const submitRandom = mutation({
     const { event, teams, categories, existingPick } = submission.data;
     assertCanSubmitPick({ status: event.status, existingPick, isRandom: true });
     if (existingPick !== null && !args.replaceExisting) {
-      throw new Error("You already have picks for this event.");
+      throw new ConvexError("You already have picks for this event.");
     }
 
     const numberOfTeamPicks = Number(event.numberOfTeamPicks);
     const numberOfCategoryPicks = Number(event.numberOfCategoryPicks);
     if (teams.length < numberOfTeamPicks || categories.length < numberOfCategoryPicks) {
-      throw new Error("This event does not have enough teams or categories yet.");
+      throw new ConvexError("This event does not have enough teams or categories yet.");
     }
 
     return await savePick(ctx, submission, {
@@ -123,18 +123,18 @@ async function getSubmissionOrThrow(ctx: MutationCtx, eventCode: string) {
   const currentUser = await getCurrentUser(ctx);
 
   if (!currentUser) {
-    throw new Error("Sign in to submit picks.");
+    throw new ConvexError("Sign in to submit picks.");
   }
 
   if (!currentUser.isApproved && !currentUser.isAdmin) {
-    throw new Error("Approved access is required to submit picks.");
+    throw new ConvexError("Approved access is required to submit picks.");
   }
 
   const data = await getEventSubmissionData(ctx, { eventCode, userId: currentUser._id });
   const event = data === null ? null : await ctx.db.get(data.event._id);
 
   if (data === null || event === null) {
-    throw new Error("Event not found.");
+    throw new ConvexError("Event not found.");
   }
 
   return { userId: currentUser._id, event, data };
@@ -232,14 +232,14 @@ export const startDisplayNameSuggestion = internalMutation({
   handler: async (ctx, args) => {
     const settings = await getDisplayNameSuggestionSettings(ctx);
     if (!settings.enabled) {
-      throw new Error("Name suggestions are turned off.");
+      throw new ConvexError("Name suggestions are turned off.");
     }
     const currentUser = await getCurrentUser(ctx);
     if (!currentUser) {
-      throw new Error("Sign in to get a name suggestion.");
+      throw new ConvexError("Sign in to get a name suggestion.");
     }
     if (!currentUser.isApproved && !currentUser.isAdmin) {
-      throw new Error("Approved access is required to get a name suggestion.");
+      throw new ConvexError("Approved access is required to get a name suggestion.");
     }
 
     const submissionData = await getEventSubmissionData(ctx, {
@@ -249,7 +249,7 @@ export const startDisplayNameSuggestion = internalMutation({
     const event =
       submissionData === null ? null : await ctx.db.get(submissionData.event._id);
     if (event === null) {
-      throw new Error("Event not found.");
+      throw new ConvexError("Event not found.");
     }
 
     const usage = await ctx.db
@@ -257,7 +257,7 @@ export const startDisplayNameSuggestion = internalMutation({
       .withIndex("byUserAndEvent", (q) => q.eq("user", currentUser._id).eq("event", event._id))
       .unique();
     if ((usage?.count ?? 0) >= SUGGESTIONS_PER_SUBMISSION) {
-      throw new Error(
+      throw new ConvexError(
         `You used all ${SUGGESTIONS_PER_SUBMISSION} name suggestions for this event. Type a name instead.`,
       );
     }

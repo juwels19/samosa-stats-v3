@@ -1,3 +1,4 @@
+import { ConvexError } from "convex/values";
 import { gateway, generateText, isStepCount, Output } from "ai";
 
 import type { WinnerConfig } from "../winner_config";
@@ -48,7 +49,7 @@ export async function generateWinnerConfig({
     });
 
     if (!output) {
-      throw new Error("The model did not return a config. Try again.");
+      throw new ConvexError("The model did not return a config. Try again.");
     }
     if (output.status === "unsupported" || output.config === null) {
       return {
@@ -65,5 +66,5 @@ export async function generateWinnerConfig({
     feedback = `\n\nYour last config had these problems. Fix them:\n- ${checked.issues.join("\n- ")}`;
   }
 
-  throw new Error("The model could not write a valid config. Edit the rule or set up the config by hand.");
+  throw new ConvexError("The model could not write a valid config. Edit the rule or set up the config by hand.");
 }

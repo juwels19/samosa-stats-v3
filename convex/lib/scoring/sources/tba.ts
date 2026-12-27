@@ -1,3 +1,4 @@
+import { ConvexError } from "convex/values";
 import * as z from "zod";
 
 /**
@@ -437,14 +438,14 @@ export function getTbaEventKey(year: number, eventCode: string) {
 export async function fetchTba(path: string): Promise<unknown> {
   const apiKey = process.env.TBA_API_KEY;
   if (!apiKey) {
-    throw new Error("TBA_API_KEY is not set.");
+    throw new ConvexError("TBA_API_KEY is not set.");
   }
 
   const response = await fetch(`${TBA_BASE_URL}${path}`, {
     headers: { "X-TBA-Auth-Key": apiKey },
   });
   if (!response.ok) {
-    throw new Error(
+    throw new ConvexError(
       `The Blue Alliance returned ${response.status} for ${path}.`,
     );
   }
@@ -458,7 +459,7 @@ function parseResponse<Schema extends z.ZodType>(
 ): z.infer<Schema> {
   const result = schema.safeParse(data);
   if (!result.success) {
-    throw new Error(
+    throw new ConvexError(
       `Unexpected TBA ${label} data:\n${z.prettifyError(result.error)}`,
     );
   }

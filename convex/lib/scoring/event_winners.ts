@@ -1,3 +1,5 @@
+import { ConvexError } from "convex/values";
+
 import {
   findCategoryWinners,
   type ScoringRow,
@@ -231,7 +233,7 @@ export function checkManualWinners(
   const unique = [...new Set(winners)].toSorted((a, b) => a - b);
   const unknown = unique.filter((team) => !eventTeams.has(team));
   if (unknown.length > 0) {
-    throw new Error(
+    throw new ConvexError(
       `These teams are not at the event: ${unknown.join(", ")}.`,
     );
   }

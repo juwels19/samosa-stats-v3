@@ -6,6 +6,7 @@ import type { FunctionReturnType } from "convex/server";
 import { PlayIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
+import { getErrorMessage } from "@/lib/get-error-message";
 import { api } from "../../../../../../convex/_generated/api";
 import type { WinnerConfig } from "../../../../../../convex/lib/scoring/winner_config";
 import { getSelectOrder } from "./get-select-order";
@@ -58,7 +59,7 @@ export default function ScoringPreview({
       onRun?.(runConfig, next);
     } catch (runError) {
       setResult(null);
-      setError(runError instanceof Error ? runError.message : "Try again.");
+      setError(getErrorMessage(runError));
     } finally {
       setIsRunning(false);
     }

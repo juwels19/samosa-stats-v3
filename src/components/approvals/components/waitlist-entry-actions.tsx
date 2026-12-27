@@ -5,17 +5,15 @@ import { EllipsisIcon, MailPlusIcon, UserXIcon } from "lucide-react";
 import { useState, useTransition } from "react";
 import { DIALOG_FOOTER_CLASS } from "@/components/common/dialog-footer";
 import type { WaitlistEntryAction } from "@/components/approvals/types";
+import { fromActionResult } from "@/lib/action-result";
 import type { SerializedWaitlistEntry } from "@/lib/clerk/types";
+import { getErrorMessage } from "@/lib/get-error-message";
 
 function toFormData(entry: SerializedWaitlistEntry) {
   const formData = new FormData();
   formData.set("entryId", entry.id);
   formData.set("email", entry.emailAddress);
   return formData;
-}
-
-function errorMessage(error: unknown, fallback: string) {
-  return error instanceof Error ? error.message : fallback;
 }
 
 export default function WaitlistEntryActions({
@@ -40,12 +38,12 @@ export default function WaitlistEntryActions({
   function handleInvite() {
     startInvite(async () => {
       try {
-        await inviteAction(toFormData(entry));
+        await fromActionResult(inviteAction(toFormData(entry)));
         toast.success("Invitation sent", {
           description: `${entry.emailAddress} can now join the app.`,
         });
       } catch (error) {
-        toast.danger(errorMessage(error, "Could not send the invitation."));
+        toast.danger("Invitation not sent", { description: getErrorMessage(error) });
       }
     });
   }
@@ -53,13 +51,13 @@ export default function WaitlistEntryActions({
   function handleRevoke() {
     startRevoke(async () => {
       try {
-        await revokeAction(toFormData(entry));
+        await fromActionResult(revokeAction(toFormData(entry)));
         toast.success("Access revoked", {
           description: `${entry.emailAddress} was removed from the waitlist.`,
         });
         setConfirmRevokeOpen(false);
       } catch (error) {
-        toast.danger(errorMessage(error, "Could not revoke access."));
+        toast.danger("Access not revoked", { description: getErrorMessage(error) });
       }
     });
   }

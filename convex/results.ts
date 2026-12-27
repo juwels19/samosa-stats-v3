@@ -1,4 +1,4 @@
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
@@ -55,7 +55,7 @@ type EventScoreRow = {
 async function requireAdmin(ctx: QueryCtx) {
   const currentUser = await getCurrentUser(ctx);
   if (!currentUser?.isAdmin) {
-    throw new Error("Only admins can manage event results.");
+    throw new ConvexError("Only admins can manage event results.");
   }
   return currentUser;
 }
@@ -81,7 +81,7 @@ async function calculateDraftResults(ctx: QueryCtx, event: Doc<"events">) {
       .collect(),
   ]);
   if (season === null) {
-    throw new Error("The event's season was not found.");
+    throw new ConvexError("The event's season was not found.");
   }
 
   const categoriesById = new Map(categories.map((category) => [category._id, category]));
@@ -279,7 +279,7 @@ export const getEventResults = query({
     await requireAdmin(ctx);
     const event = await ctx.db.get(args.eventId);
     if (event === null) {
-      throw new Error("Event not found.");
+      throw new ConvexError("Event not found.");
     }
 
     const resultsRow = await getEventResultsRow(ctx, event._id);
@@ -356,16 +356,16 @@ export const finalize = mutation({
     const currentUser = await requireAdmin(ctx);
     const event = await ctx.db.get(args.eventId);
     if (event === null) {
-      throw new Error("Event not found.");
+      throw new ConvexError("Event not found.");
     }
     const resultsRow = await getEventResultsRow(ctx, event._id);
     if (resultsRow?.status === "final") {
-      throw new Error("The results are already final.");
+      throw new ConvexError("The results are already final.");
     }
 
     const draft = await calculateDraftResults(ctx, event);
     if (draft.blockers.length > 0 || draft.deductionAwardType === null || resultsRow === null) {
-      throw new Error(`The results can't be final yet. ${draft.blockers.join(" ")}`);
+      throw new ConvexError(`The results can't be final yet. ${draft.blockers.join(" ")}`);
     }
 
     for (const score of draft.scores) {
@@ -405,7 +405,7 @@ export const reopen = mutation({
     await requireAdmin(ctx);
     const resultsRow = await getEventResultsRow(ctx, args.eventId);
     if (resultsRow?.status !== "final") {
-      throw new Error("The results are not final.");
+      throw new ConvexError("The results are not final.");
     }
     const saved = await ctx.db
       .query("eventScores")
@@ -432,14 +432,14 @@ export const setScoreAdjustment = mutation({
   handler: async (ctx, args) => {
     await requireAdmin(ctx);
     if (!Number.isInteger(args.amount) || Math.abs(args.amount) > MAX_ADJUSTMENT) {
-      throw new Error(`The adjustment must be a whole number from -${MAX_ADJUSTMENT} to ${MAX_ADJUSTMENT}.`);
+      throw new ConvexError(`The adjustment must be a whole number from -${MAX_ADJUSTMENT} to ${MAX_ADJUSTMENT}.`);
     }
     const pick = await ctx.db.get(args.pickId);
     if (pick === null) {
-      throw new Error("Submission not found.");
+      throw new ConvexError("Submission not found.");
     }
     if ((await getEventResultsRow(ctx, pick.event))?.status === "final") {
-      throw new Error("The results are final. Reopen them to change a score.");
+      throw new ConvexError("The results are final. Reopen them to change a score.");
     }
     const existing = await ctx.db
       .query("scoreAdjustments")

@@ -1,4 +1,4 @@
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 
 import type { Doc, Id } from "./_generated/dataModel";
 import { query, type QueryCtx } from "./_generated/server";
@@ -115,10 +115,10 @@ export const getForEvent = query({
   handler: async (ctx, args) => {
     const currentUser = await getCurrentUser(ctx);
     if (!currentUser) {
-      throw new Error("Sign in to view event results.");
+      throw new ConvexError("Sign in to view event results.");
     }
     if (!currentUser.isApproved && !currentUser.isAdmin) {
-      throw new Error("Approved access is required to view event results.");
+      throw new ConvexError("Approved access is required to view event results.");
     }
 
     const event = await getEventByCode(ctx, args.eventCode);

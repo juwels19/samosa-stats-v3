@@ -1,3 +1,4 @@
+import { ConvexError } from "convex/values";
 import * as z from "zod";
 
 /**
@@ -174,7 +175,7 @@ export function toStatboticsTeamEventRows<Year extends number>(
   const schema: z.ZodType = z.array(getStatboticsTeamEventRowSchema(year));
   const result = schema.safeParse(response);
   if (!result.success) {
-    throw new Error(
+    throw new ConvexError(
       `Unexpected Statbotics team event data:\n${z.prettifyError(result.error)}`,
     );
   }
@@ -196,7 +197,7 @@ export async function fetchStatboticsTeamEvents(
     `${getStatboticsBaseUrl()}/team_events?${params.toString()}`,
   );
   if (!response.ok) {
-    throw new Error(
+    throw new ConvexError(
       `Statbotics returned ${response.status} for team events. Statbotics may be down. Configs that only use TBA sources still work.`,
     );
   }

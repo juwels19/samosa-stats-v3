@@ -17,6 +17,7 @@ import type { FunctionReturnType } from "convex/server";
 import { PlayIcon, SparklesIcon, Undo2Icon } from "lucide-react";
 import { useState } from "react";
 
+import { getErrorMessage } from "@/lib/get-error-message";
 import { api } from "../../../../../../convex/_generated/api";
 import type { Id } from "../../../../../../convex/_generated/dataModel";
 import { SCRIPT_CONTEXT_TYPE, type ScriptSets } from "../../../../../../convex/lib/scoring/script/contract";
@@ -93,7 +94,7 @@ export default function ScriptSection({
       setPreview({ eventCode: exampleCode, result: result.preview });
       onChecked(scriptCheckKey(result.code, sets), result.preview.ok);
     } catch (error) {
-      setAi({ status: "error", message: error instanceof Error ? error.message : "Try again." });
+      setAi({ status: "error", message: getErrorMessage(error) });
     } finally {
       setIsGenerating(false);
     }
@@ -108,7 +109,7 @@ export default function ScriptSection({
       setPreview({ eventCode: exampleCode, result });
       onChecked(scriptCheckKey(code, sets), result.ok);
     } catch (error) {
-      setRunError(error instanceof Error ? error.message : "Try again.");
+      setRunError(getErrorMessage(error));
     } finally {
       setIsRunning(false);
     }

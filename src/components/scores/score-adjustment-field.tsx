@@ -4,6 +4,7 @@ import { Button, Input, Label, Spinner, TextField, toast } from "@heroui/react";
 import { useMutation } from "convex/react";
 import { useState } from "react";
 
+import { getErrorMessage } from "@/lib/get-error-message";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 
@@ -34,7 +35,7 @@ export default function ScoreAdjustmentField({
       toast.success(next === 0 ? "Adjustment removed" : "Adjustment saved");
     } catch (error) {
       toast.danger("Adjustment not saved", {
-        description: error instanceof Error ? error.message : "Try again.",
+        description: getErrorMessage(error),
       });
     } finally {
       setIsPending(false);

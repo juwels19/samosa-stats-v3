@@ -7,6 +7,7 @@ import { LockIcon, LockOpenIcon } from "lucide-react";
 import { useState } from "react";
 
 import { DIALOG_FOOTER_CLASS } from "@/components/common/dialog-footer";
+import { getErrorMessage } from "@/lib/get-error-message";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import EventScoresTable from "./event-scores-table";
@@ -48,7 +49,7 @@ export default function EventResults({
       toast.success(action === "finalize" ? "Results are final" : "Results reopened");
     } catch (error) {
       toast.danger(action === "finalize" ? "Results not final" : "Results not reopened", {
-        description: error instanceof Error ? error.message : "Try again.",
+        description: getErrorMessage(error),
       });
     } finally {
       setIsPending(false);

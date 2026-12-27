@@ -17,6 +17,7 @@ import { PencilIcon } from "lucide-react";
 import { useState } from "react";
 
 import { DIALOG_FOOTER_CLASS } from "@/components/common/dialog-footer";
+import { getErrorMessage } from "@/lib/get-error-message";
 import { api } from "../../../../../convex/_generated/api";
 import type { Doc } from "../../../../../convex/_generated/dataModel";
 import ApplyToEventsSwitch from "./apply-to-events-switch";
@@ -64,7 +65,7 @@ export default function EditCategory({ category }: { category: Doc<"categories">
       setOpen(false);
     } catch (error) {
       toast.danger("Category not saved", {
-        description: error instanceof Error ? error.message : "Try again.",
+        description: getErrorMessage(error),
       });
     } finally {
       setIsSaving(false);

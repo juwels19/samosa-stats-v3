@@ -1,3 +1,4 @@
+import { ConvexError } from "convex/values";
 import type { NetworkPolicy } from "@vercel/sandbox";
 
 import { getStatboticsBaseUrl } from "../scoring/sources/statbotics";
@@ -43,6 +44,6 @@ export function getSandboxCredentials() {
 
 function requireEnv(name: string) {
   const value = process.env[name]?.trim();
-  if (!value) throw new Error(`Set ${name} in the Convex environment.`);
+  if (!value) throw new ConvexError(`Set ${name} in the Convex environment.`);
   return value;
 }

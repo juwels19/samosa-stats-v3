@@ -17,6 +17,7 @@ import { useState } from "react";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { matchSearchText } from "@/components/settings/seasons/categories/scoring/match-search-text";
+import { getErrorMessage } from "@/lib/get-error-message";
 import type { EventTeam } from "./types";
 
 type TeamPoints = { team: number; points: number };
@@ -90,7 +91,7 @@ export default function ManualWinnersField({
       );
     } catch (error) {
       toast.danger("Winners not saved", {
-        description: error instanceof Error ? error.message : "Try again.",
+        description: getErrorMessage(error),
       });
     } finally {
       setIsSaving(false);

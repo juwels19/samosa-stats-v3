@@ -13,6 +13,7 @@ import { useAction, useQuery } from "convex/react";
 import { SparklesIcon } from "lucide-react";
 import { useState } from "react";
 
+import { getErrorMessage } from "@/lib/get-error-message";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { MAX_PICK_DISPLAY_NAME_LENGTH } from "./constants";
@@ -91,13 +92,5 @@ export default function DisplayNameField({
         </Button>
       ) : null}
     </div>
-  );
-}
-
-/** A Convex error message without the request details. */
-function getErrorMessage(error: unknown) {
-  if (!(error instanceof Error)) return "Try again.";
-  return (
-    /Uncaught Error: (.*?)(?:\n|$)/.exec(error.message)?.[1] ?? "Try again."
   );
 }

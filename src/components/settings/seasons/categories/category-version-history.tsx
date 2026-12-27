@@ -5,6 +5,7 @@ import { useMutation } from "convex/react";
 import { format } from "date-fns";
 import { useState } from "react";
 
+import { getErrorMessage } from "@/lib/get-error-message";
 import { api } from "../../../../../convex/_generated/api";
 import type { Id } from "../../../../../convex/_generated/dataModel";
 import type { CategoryVersion } from "./use-category-versions";
@@ -104,7 +105,7 @@ function UseCurrentButton({
       });
     } catch (error) {
       toast.danger("Version not changed", {
-        description: error instanceof Error ? error.message : "Try again.",
+        description: getErrorMessage(error),
       });
     } finally {
       setIsMoving(false);

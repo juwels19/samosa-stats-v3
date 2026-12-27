@@ -1,4 +1,4 @@
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import { mutation, query, type QueryCtx } from "./_generated/server";
 import { getCurrentUser } from "./users";
 import { getTbaAwardType } from "./lib/scoring/sources/tba_award_types";
@@ -34,7 +34,7 @@ export const list = query({
     const currentUser = await getCurrentUser(ctx);
 
     if (!currentUser?.isAdmin) {
-      throw new Error("Only admins can view seasons.");
+      throw new ConvexError("Only admins can view seasons.");
     }
 
     const seasons = await ctx.db
@@ -91,19 +91,19 @@ export const setDeductionAward = mutation({
     const currentUser = await getCurrentUser(ctx);
 
     if (!currentUser?.isAdmin) {
-      throw new Error("Only admins can change the deduction award.");
+      throw new ConvexError("Only admins can change the deduction award.");
     }
 
     const season = await ctx.db.get(args.seasonId);
     if (season === null) {
-      throw new Error("Season not found.");
+      throw new ConvexError("Season not found.");
     }
 
     if (
       args.awardType !== null &&
       getTbaAwardType(args.awardType) === undefined
     ) {
-      throw new Error(`Award type ${args.awardType} is not a TBA award type.`);
+      throw new ConvexError(`Award type ${args.awardType} is not a TBA award type.`);
     }
 
     await ctx.db.patch(args.seasonId, {
@@ -123,7 +123,7 @@ export const create = mutation({
     const currentUser = await getCurrentUser(ctx);
 
     if (!currentUser?.isAdmin) {
-      throw new Error("Only admins can create seasons.");
+      throw new ConvexError("Only admins can create seasons.");
     }
 
     const existingSeason = await ctx.db
@@ -132,7 +132,7 @@ export const create = mutation({
       .unique();
 
     if (existingSeason !== null) {
-      throw new Error(`Season ${args.year} already exists.`);
+      throw new ConvexError(`Season ${args.year} already exists.`);
     }
 
     return await ctx.db.insert("seasons", { ...args, isActive: false });
@@ -148,13 +148,13 @@ export const setActive = mutation({
     const currentUser = await getCurrentUser(ctx);
 
     if (!currentUser?.isAdmin) {
-      throw new Error("Only admins can update the active season.");
+      throw new ConvexError("Only admins can update the active season.");
     }
 
     const season = await ctx.db.get(seasonId);
 
     if (season === null) {
-      throw new Error("Season not found.");
+      throw new ConvexError("Season not found.");
     }
 
     const activeSeasons = await ctx.db

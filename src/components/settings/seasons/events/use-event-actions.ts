@@ -3,7 +3,9 @@
 import { toast } from "@heroui/react";
 import { useMutation } from "convex/react";
 import { useState } from "react";
-import { getTeamsForYearAndCode } from "@/lib/fetch/frc-events";
+import { fromActionResult } from "@/lib/action-result";
+import { loadTeams } from "@/lib/actions/frc-events";
+import { getErrorMessage } from "@/lib/get-error-message";
 import { api } from "../../../../../convex/_generated/api";
 import type { Doc } from "../../../../../convex/_generated/dataModel";
 
@@ -19,17 +21,16 @@ export function useEventActions(seasonYear: number | null) {
     if (seasonYear === null) return;
     setPending({ eventId: event._id, action: "refresh" });
     try {
-      const teams = await getTeamsForYearAndCode({
-        year: seasonYear,
-        eventCode: event.eventCode,
-      });
+      const teams = await fromActionResult(
+        loadTeams({ year: seasonYear, eventCode: event.eventCode }),
+      );
       const result = await refreshTeams({ eventId: event._id, teams });
       toast.success("Teams refreshed", {
         description: `${result.savedTeamCount} teams saved for ${event.displayName}.`,
       });
     } catch (error) {
       toast.danger("Teams not refreshed", {
-        description: error instanceof Error ? error.message : "Please try again.",
+        description: getErrorMessage(error),
       });
     } finally {
       setPending(null);
@@ -45,7 +46,7 @@ export function useEventActions(seasonYear: number | null) {
       });
     } catch (error) {
       toast.danger("Random pick not saved", {
-        description: error instanceof Error ? error.message : "Please try again.",
+        description: getErrorMessage(error),
       });
     } finally {
       setPending(null);

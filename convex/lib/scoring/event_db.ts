@@ -1,3 +1,5 @@
+import { ConvexError } from "convex/values";
+
 import type { Doc, Id } from "../../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../../_generated/server";
 import { evaluateGlobalValue, type GlobalValueInputs } from "./global_value";
@@ -84,7 +86,7 @@ export async function getEventResultsRow(ctx: QueryCtx, eventId: Id<"events">) {
 
 export async function assertResultsNotFinal(ctx: QueryCtx, eventId: Id<"events">) {
   if ((await getResultsStatus(ctx, eventId)) === "final") {
-    throw new Error("The results are final. Reopen them to change winners.");
+    throw new ConvexError("The results are final. Reopen them to change winners.");
   }
 }
 

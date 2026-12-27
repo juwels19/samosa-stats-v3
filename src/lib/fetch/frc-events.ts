@@ -1,4 +1,4 @@
-"use server";
+import { ConvexError } from "convex/values";
 
 export type FrcEvents_Season = {
   eventCount: number;
@@ -70,7 +70,7 @@ function getFrcEventsAuthorizationCredential() {
   const token = process.env.FRC_EVENTS_API_TOKEN;
 
   if (!username || !token) {
-    throw new Error("FRC Events API credentials are not configured.");
+    throw new ConvexError("FRC Events API credentials are not configured.");
   }
 
   return btoa(`${username}:${token}`);
@@ -81,29 +81,29 @@ export async function getGameNameForYear(
 ): Promise<string> {
   const normalizedYear = year.trim();
   if (!/^\d{4}$/.test(normalizedYear)) {
-    throw new Error("Enter a four-digit season year.");
+    throw new ConvexError("Enter a four-digit season year.");
   }
 
   const result = await fetchFrcEvents(`/${normalizedYear}`, "GET");
   const responseBody = await result.text();
 
   if (!result.ok) {
-    throw new Error(`Unable to fetch FRC season ${normalizedYear}.`);
+    throw new ConvexError(`Unable to fetch FRC season ${normalizedYear}.`);
   }
 
   if (responseBody.length === 0) {
-    throw new Error(`No FRC season data found for ${normalizedYear}.`);
+    throw new ConvexError(`No FRC season data found for ${normalizedYear}.`);
   }
 
   let data: FrcEvents_Season;
   try {
     data = JSON.parse(responseBody) as FrcEvents_Season;
   } catch {
-    throw new Error(`Invalid FRC season data returned for ${normalizedYear}.`);
+    throw new ConvexError(`Invalid FRC season data returned for ${normalizedYear}.`);
   }
 
   if (typeof data.gameName !== "string" || data.gameName.length === 0) {
-    throw new Error(`No FRC game name found for ${normalizedYear}.`);
+    throw new ConvexError(`No FRC game name found for ${normalizedYear}.`);
   }
 
   return data.gameName;
@@ -120,11 +120,11 @@ export async function getEventForYearAndCode({
   const normalizedEventCode = eventCode.trim().toUpperCase();
 
   if (!/^\d{4}$/.test(normalizedYear)) {
-    throw new Error("Select an active season before loading an event.");
+    throw new ConvexError("Select an active season before loading an event.");
   }
 
   if (!/^[A-Z0-9]+$/.test(normalizedEventCode)) {
-    throw new Error("Enter a valid event code.");
+    throw new ConvexError("Enter a valid event code.");
   }
 
   const result = await fetchFrcEvents(
@@ -134,24 +134,24 @@ export async function getEventForYearAndCode({
   const responseBody = await result.text();
 
   if (result.status === 404) {
-    throw new Error(
+    throw new ConvexError(
       `No FRC event found for code ${normalizedEventCode} in ${normalizedYear}.`,
     );
   }
 
   if (!result.ok) {
-    throw new Error(`Unable to fetch FRC event ${normalizedEventCode}.`);
+    throw new ConvexError(`Unable to fetch FRC event ${normalizedEventCode}.`);
   }
 
   if (responseBody.length === 0) {
-    throw new Error(`No FRC event data found for ${normalizedEventCode}.`);
+    throw new ConvexError(`No FRC event data found for ${normalizedEventCode}.`);
   }
 
   let data: unknown;
   try {
     data = JSON.parse(responseBody);
   } catch {
-    throw new Error(
+    throw new ConvexError(
       `Invalid FRC event data returned for ${normalizedEventCode}.`,
     );
   }
@@ -159,7 +159,7 @@ export async function getEventForYearAndCode({
   const event = getFirstEventFromResponse(data);
 
   if (event === null) {
-    throw new Error(
+    throw new ConvexError(
       `No FRC event found for code ${normalizedEventCode} in ${normalizedYear}.`,
     );
   }
@@ -189,11 +189,11 @@ export async function getTeamsForYearAndCode({
   const normalizedEventCode = eventCode.trim().toUpperCase();
 
   if (!/^\d{4}$/.test(normalizedYear)) {
-    throw new Error("Select an active season before loading teams.");
+    throw new ConvexError("Select an active season before loading teams.");
   }
 
   if (!/^[A-Z0-9]+$/.test(normalizedEventCode)) {
-    throw new Error("Enter a valid event code.");
+    throw new ConvexError("Enter a valid event code.");
   }
 
   const result = await fetchFrcEvents(
@@ -204,24 +204,24 @@ export async function getTeamsForYearAndCode({
   const responseBody = await result.text();
 
   if (result.status === 404) {
-    throw new Error(
+    throw new ConvexError(
       `No FRC teams found for code ${normalizedEventCode} in ${normalizedYear}.`,
     );
   }
 
   if (!result.ok) {
-    throw new Error(`Unable to fetch FRC teams for ${normalizedEventCode}.`);
+    throw new ConvexError(`Unable to fetch FRC teams for ${normalizedEventCode}.`);
   }
 
   if (responseBody.length === 0) {
-    throw new Error(`No FRC team data found for ${normalizedEventCode}.`);
+    throw new ConvexError(`No FRC team data found for ${normalizedEventCode}.`);
   }
 
   let data: unknown;
   try {
     data = JSON.parse(responseBody);
   } catch {
-    throw new Error(
+    throw new ConvexError(
       `Invalid FRC team data returned for ${normalizedEventCode}.`,
     );
   }
@@ -352,26 +352,26 @@ export async function getEventsForYear({
 }): Promise<FrcSeasonEvent[]> {
   const normalizedYear = String(year).trim();
   if (!/^\d{4}$/.test(normalizedYear)) {
-    throw new Error("Select an active season before loading events.");
+    throw new ConvexError("Select an active season before loading events.");
   }
 
   const district = districtCode?.trim().toUpperCase();
   if (district && !/^[A-Z]{2,4}$/.test(district)) {
-    throw new Error("Enter a valid district code.");
+    throw new ConvexError("Enter a valid district code.");
   }
 
   const query = district ? `?districtCode=${encodeURIComponent(district)}` : "";
   const result = await fetchFrcEvents(`/${normalizedYear}/events${query}`, "GET");
 
   if (!result.ok) {
-    throw new Error(`Unable to fetch FRC events for ${normalizedYear}.`);
+    throw new ConvexError(`Unable to fetch FRC events for ${normalizedYear}.`);
   }
 
   let data: unknown;
   try {
     data = await result.json();
   } catch {
-    throw new Error(`Invalid FRC event data returned for ${normalizedYear}.`);
+    throw new ConvexError(`Invalid FRC event data returned for ${normalizedYear}.`);
   }
 
   const events = isRecord(data) ? (data.Events ?? data.events) : null;

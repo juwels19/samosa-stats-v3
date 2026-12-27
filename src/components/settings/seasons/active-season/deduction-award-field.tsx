@@ -5,6 +5,7 @@ import { useMutation } from "convex/react";
 import { useState } from "react";
 
 import AwardTypeComboBox from "@/components/settings/seasons/categories/scoring/award-type-combo-box";
+import { getErrorMessage } from "@/lib/get-error-message";
 import { api } from "../../../../../convex/_generated/api";
 import type { Id } from "../../../../../convex/_generated/dataModel";
 
@@ -29,7 +30,7 @@ export default function DeductionAwardField({
       toast.success("Deduction award saved");
     } catch (error) {
       toast.danger("Deduction award not saved", {
-        description: error instanceof Error ? error.message : "Try again.",
+        description: getErrorMessage(error),
       });
     } finally {
       setIsSaving(false);

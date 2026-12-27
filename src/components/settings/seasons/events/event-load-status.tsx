@@ -5,7 +5,7 @@ import { formatEventDate } from "@/components/events/utils";
 
 type EventLoadStatusProps = {
   isLoading: boolean;
-  error: Error | null;
+  error: string | null;
   event: {
     name: string;
     startDate: string;
@@ -40,7 +40,7 @@ export default function EventLoadStatus({
         <Alert.Indicator />
         <Alert.Content>
           <Alert.Title>Event could not be loaded</Alert.Title>
-          <Alert.Description>{error.message}</Alert.Description>
+          <Alert.Description>{error}</Alert.Description>
         </Alert.Content>
       </Alert>
     );

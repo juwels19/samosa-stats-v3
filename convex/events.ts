@@ -1,4 +1,4 @@
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import {
@@ -75,7 +75,7 @@ export const list = query({
     const currentUser = await getCurrentUser(ctx);
 
     if (!currentUser?.isAdmin) {
-      throw new Error("Only admins can view events.");
+      throw new ConvexError("Only admins can view events.");
     }
 
     const activeSeason = await getActiveSeason(ctx);
@@ -145,11 +145,11 @@ export const listForDashboard = query({
     const currentUser = await getCurrentUser(ctx);
 
     if (!currentUser) {
-      throw new Error("Sign in to view dashboard events.");
+      throw new ConvexError("Sign in to view dashboard events.");
     }
 
     if (!currentUser.isApproved && !currentUser.isAdmin) {
-      throw new Error("Approved access is required to view dashboard events.");
+      throw new ConvexError("Approved access is required to view dashboard events.");
     }
 
     const activeSeason = await getActiveSeason(ctx);
@@ -206,13 +206,13 @@ export const create = mutation({
     const currentUser = await getCurrentUser(ctx);
 
     if (!currentUser?.isAdmin) {
-      throw new Error("Only admins can create events.");
+      throw new ConvexError("Only admins can create events.");
     }
 
     const activeSeason = await getActiveSeason(ctx);
 
     if (activeSeason === null) {
-      throw new Error("Choose an active season before adding events.");
+      throw new ConvexError("Choose an active season before adding events.");
     }
 
     const name = args.name.trim();
@@ -275,13 +275,13 @@ export const deleteEvent = mutation({
     const currentUser = await getCurrentUser(ctx);
 
     if (!currentUser?.isAdmin) {
-      throw new Error("Only admins can delete events.");
+      throw new ConvexError("Only admins can delete events.");
     }
     if ((await ctx.db.get(args.eventId)) === null) {
-      throw new Error("Event not found.");
+      throw new ConvexError("Event not found.");
     }
     if ((await getResultsStatus(ctx, args.eventId)) === "final") {
-      throw new Error("The results are final. Reopen them before you delete the event.");
+      throw new ConvexError("The results are final. Reopen them before you delete the event.");
     }
 
     await deleteEventWithData(ctx, args.eventId);
@@ -318,17 +318,17 @@ export const update = mutation({
     const currentUser = await getCurrentUser(ctx);
 
     if (!currentUser?.isAdmin) {
-      throw new Error("Only admins can update events.");
+      throw new ConvexError("Only admins can update events.");
     }
 
     const event = await ctx.db.get(args.eventId);
 
     if (event === null) {
-      throw new Error("Event not found.");
+      throw new ConvexError("Event not found.");
     }
 
     if (!canEditEvent(event.status)) {
-      throw new Error("An event can only be edited before its submissions open.");
+      throw new ConvexError("An event can only be edited before its submissions open.");
     }
 
     const name = args.name.trim();
@@ -369,7 +369,7 @@ export const getScheduledStatusChanges = query({
   handler: async (ctx, args) => {
     const currentUser = await getCurrentUser(ctx);
     if (!currentUser?.isAdmin) {
-      throw new Error("Only admins can view an event's schedule.");
+      throw new ConvexError("Only admins can view an event's schedule.");
     }
     return (await getPendingEventJobs(ctx, args.eventId))
       .flatMap((job) => {
@@ -395,11 +395,11 @@ export const overrideStatus = mutation({
   async handler(ctx, args) {
     const currentUser = await getCurrentUser(ctx);
     if (!currentUser?.isAdmin) {
-      throw new Error("Only admins can change an event's status.");
+      throw new ConvexError("Only admins can change an event's status.");
     }
     const event = await ctx.db.get(args.eventId);
     if (event === null) {
-      throw new Error("Event not found.");
+      throw new ConvexError("Event not found.");
     }
     const [resultsStatus, picks] = await Promise.all([
       getResultsStatus(ctx, event._id),
@@ -416,7 +416,7 @@ export const overrideStatus = mutation({
       pickCount: picks.length,
     });
     if (issue !== null) {
-      throw new Error(issue);
+      throw new ConvexError(issue);
     }
 
     await ctx.db.patch(event._id, {
@@ -472,17 +472,17 @@ export const refreshTeams = mutation({
     const currentUser = await getCurrentUser(ctx);
 
     if (!currentUser?.isAdmin) {
-      throw new Error("Only admins can refresh event teams.");
+      throw new ConvexError("Only admins can refresh event teams.");
     }
 
     const event = await ctx.db.get(args.eventId);
 
     if (event === null) {
-      throw new Error("Event not found.");
+      throw new ConvexError("Event not found.");
     }
 
     if (!canRefreshTeamsForEvent(event.status)) {
-      throw new Error(
+      throw new ConvexError(
         "Teams can only be refreshed for upcoming events or open submissions.",
       );
     }

@@ -11,6 +11,7 @@ import {
   editEventDetailsSchema,
   type EditEventModalData,
 } from "@/components/events/constants";
+import { getErrorMessage } from "@/lib/get-error-message";
 
 export default function EditEventFooter({
   event,
@@ -84,8 +85,7 @@ export default function EditEventFooter({
       onOpenChange(false);
     } catch (error) {
       toast.danger("Event not updated", {
-        description:
-          error instanceof Error ? error.message : "Please try again.",
+        description: getErrorMessage(error),
       });
     } finally {
       setIsSaving(false);

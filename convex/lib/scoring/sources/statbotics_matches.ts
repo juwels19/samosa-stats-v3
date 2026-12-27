@@ -1,3 +1,4 @@
+import { ConvexError } from "convex/values";
 import * as z from "zod";
 
 import { getStatboticsBaseUrl } from "./statbotics";
@@ -244,7 +245,7 @@ function parse<Schema extends z.ZodType>(
 ): z.infer<Schema> {
   const result = schema.safeParse(data);
   if (!result.success) {
-    throw new Error(
+    throw new ConvexError(
       `Unexpected Statbotics ${label} data:\n${z.prettifyError(result.error)}`,
     );
   }
@@ -351,7 +352,7 @@ export async function fetchStatboticsMatches(
     `${getStatboticsBaseUrl()}/matches?${params.toString()}`,
   );
   if (!response.ok) {
-    throw new Error(
+    throw new ConvexError(
       `Statbotics returned ${response.status} for matches. Statbotics may be down. Configs that only use TBA sources still work.`,
     );
   }

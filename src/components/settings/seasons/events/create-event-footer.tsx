@@ -10,6 +10,7 @@ import {
   createEventDetailsSchema,
   type CreateEventModalData,
 } from "@/components/events/constants";
+import { getErrorMessage } from "@/lib/get-error-message";
 
 export default function CreateEventFooter({
   onOpenChange,
@@ -86,8 +87,7 @@ export default function CreateEventFooter({
       onOpenChange(false);
     } catch (error) {
       toast.danger("Event not saved", {
-        description:
-          error instanceof Error ? error.message : "Please try again.",
+        description: getErrorMessage(error),
       });
     } finally {
       setIsSaving(false);

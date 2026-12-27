@@ -6,9 +6,10 @@ import { format } from "date-fns";
 import { Trash2Icon } from "lucide-react";
 import { useState } from "react";
 
+import { getErrorMessage } from "@/lib/get-error-message";
 import { api } from "../../../../convex/_generated/api";
 import Section from "./section";
-import { errorMessage, type DiscordMessage, type MocksOverview } from "./types";
+import type { DiscordMessage, MocksOverview } from "./types";
 
 const STATUS: Record<DiscordMessage["status"], { label: string; color: "success" | "danger" }> = {
   sent: { label: "Sent", color: "success" },
@@ -25,7 +26,7 @@ export default function DiscordLogSection({ data }: { data: MocksOverview }) {
     try {
       await clearLog({});
     } catch (error) {
-      toast.danger("Log not cleared", { description: errorMessage(error) });
+      toast.danger("Log not cleared", { description: getErrorMessage(error) });
     } finally {
       setIsClearing(false);
     }
